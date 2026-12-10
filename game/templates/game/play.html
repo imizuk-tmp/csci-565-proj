@@ -15,7 +15,10 @@
   <circle id="token" r="9" fill="red" cx="{{ start.tx }}" cy="{{ start.ty }}"/>
   <circle id="bot" r="9" fill="blue" cx="{{ bot.bx }}" cy="{{ bot.by }}"/>
 </svg>
-<p>{% csrf_token %}<button id="roll">Roll</button> <span id="die"></span></p>
+<form method="post" action="{% url 'game:new' %}">{% csrf_token %}
+  Round <span id="round"></span> <button>New game</button></form>
+<p><b id="result"></b></p>
+<p><button id="roll">Roll</button> <span id="die"></span></p>
 <p><b id="card"></b></p>
 <p><button id="buy" hidden>Buy tile (${{ tile_price }})</button>
    <button id="upgrade" hidden>Upgrade tile (${{ upgrade_price }})</button></p>
@@ -24,7 +27,8 @@
   <input id="amount" type="number" min="1" style="width: 4em">
   <button id="do"></button> <button id="skip">Skip</button>
 </p>
-<p>Red: you. Blue: bot. T: tokens. $: money. Tinted tile: owned. ★: upgrade (more rent). Event: draw a card.</p>
+<p>Red: you. Blue: bot. T: tokens. $: money. Tinted tile: owned. ★: upgrade (more rent). Event: draw a card.<br>
+   Worth = $ + T × $10 + tiles. Highest worth after the last round wins.</p>
 <p>You: <span id="you-bal"></span><br>Bot: <span id="bot-bal"></span></p>
 {{ state|json_script:"state" }}
 <script>
@@ -37,12 +41,14 @@
     $(id).setAttribute("cx", tile.dataset[xKey]);
     $(id).setAttribute("cy", tile.dataset[yKey]);
   }
-  const bal = p => `${p.tokens} T, $${p.money}`;
+  const bal = (p, w) => `${p.tokens} T, $${p.money} (worth $${w})`;
   const note = p => p.note ? ` (${p.note})` : "";
 
   const OWNER_FILL = {you: "#fcc", bot: "#ccf"};
 
-  function show({you, bot, owners, levels}) {
+  const RESULT = {you: "You win!", bot: "Bot wins.", tie: "Tie."};
+
+  function show({you, bot, owners, levels, round, rounds, worth, winner}) {
     document.querySelectorAll("#board rect").forEach(r => {
       const i = r.dataset.tile, level = levels[i] || 1;
       r.setAttribute("fill", OWNER_FILL[owners[i]] || "white");
@@ -53,14 +59,16 @@
     $("upgrade").hidden = !you.can_upgrade;
     place("token", you.pos, "tx", "ty");
     place("bot", bot.pos, "bx", "by");
-    $("you-bal").textContent = bal(you);
-    $("bot-bal").textContent = bal(bot);
+    $("you-bal").textContent = bal(you, worth.you);
+    $("bot-bal").textContent = bal(bot, worth.bot);
+    $("round").textContent = `${round}/${rounds}`;
+    $("result").textContent = winner ? `Game over. ${RESULT[winner]} You $${worth.you}, bot $${worth.bot}.` : "";
     $("card").textContent = [you.card && `Your card: ${you.card}`, bot.card && `Bot card: ${bot.card}`]
       .filter(Boolean).join(" | ");
     if (you.roll) $("die").textContent = `You ${you.roll}${note(you)}, bot ${bot.roll}${note(bot)}`;
     const c = you.pending;
     $("choice").hidden = !c;
-    $("roll").disabled = !!c;
+    $("roll").disabled = !!c || !!winner;
     if (c) {
       [$("ask").textContent, $("do").textContent] = ASK[c.kind];
       $("amount").hidden = c.max === null;
