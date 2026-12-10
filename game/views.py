@@ -9,6 +9,7 @@ TILE_COUNT = 24
 BOARD_SIZE = 400  # svg units
 RADIUS = 165  # center of board to center of a tile
 TILE_SIZE = 36
+TOKEN_RADIUS = 132  # token sits just inside its tile so the tag stays readable
 
 # Tag shown on each tile. Tile 0 is Start; the rest repeat this pattern around the board.
 START_TAG = "Start"
@@ -32,19 +33,27 @@ def board_tiles():
             "y": round(c + RADIUS * math.sin(rad), 2),
             "deg": round(deg, 2),
             "tag": tile_tag(i),
+            "tx": round(c + TOKEN_RADIUS * math.cos(rad), 2),
+            "ty": round(c + TOKEN_RADIUS * math.sin(rad), 2),
         })
     return tiles
 
 
 @require_POST
 def roll(request):
-    """Server rolls one die, so players can't pick their own number."""
-    return JsonResponse({"roll": random.randint(1, 6)})
+    """Server rolls one die and moves the player clockwise. Position is kept in the session."""
+    n = random.randint(1, 6)
+    pos = (request.session.get("pos", 0) + n) % TILE_COUNT
+    request.session["pos"] = pos
+    return JsonResponse({"roll": n, "pos": pos})
 
 
 def play(request):
+    tiles = board_tiles()
+    pos = request.session.get("pos", 0)
     return render(request, "game/play.html", {
-        "tiles": board_tiles(),
+        "tiles": tiles,
+        "start": tiles[pos],
         "size": BOARD_SIZE,
         "half": TILE_SIZE / 2,
         "tile": TILE_SIZE,
