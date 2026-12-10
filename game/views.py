@@ -5,6 +5,8 @@ from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
+from .models import GameResult
+
 TILE_COUNT = 24
 BOARD_SIZE = 400  # svg units
 RADIUS = 165  # center of board to center of a tile
@@ -151,12 +153,18 @@ def page_state(session, players, owners, levels):
             "round": get_round(session), "rounds": ROUNDS, "worth": w, "winner": winner}
 
 
-def save(session, players, owners, levels):
-    """Store state and send it to the page."""
+def save(request, players, owners, levels):
+    """Store state and send it to the page. When the game just ended, save the result
+    (once per game) for a logged-in player so it shows on the leaderboard."""
+    session = request.session
     session["players"] = players
     session["owners"] = owners
     session["levels"] = levels
-    return JsonResponse(page_state(session, players, owners, levels))
+    state = page_state(session, players, owners, levels)
+    if state["winner"] and request.user.is_authenticated and not session.get("saved"):
+        GameResult.objects.create(player=request.user, score=state["worth"]["you"], won=state["winner"] == "you")
+        session["saved"] = True
+    return JsonResponse(state)
 
 
 def offer(p):
@@ -299,7 +307,7 @@ def roll(request):
         buy_tile("bot", players, owners, levels)
     elif can_upgrade("bot", bot, owners, levels):
         upgrade_tile("bot", players, levels)
-    return save(request.session, players, owners, levels)
+    return save(request, players, owners, levels)
 
 
 @require_POST
@@ -309,7 +317,7 @@ def buy(request):
     if is_over(request.session) or not can_buy(players["you"], owners):
         return JsonResponse({"error": "can't buy"}, status=400)
     buy_tile("you", players, owners, levels)
-    return save(request.session, players, owners, levels)
+    return save(request, players, owners, levels)
 
 
 @require_POST
@@ -319,7 +327,7 @@ def upgrade(request):
     if is_over(request.session) or not can_upgrade("you", players["you"], owners, levels):
         return JsonResponse({"error": "can't upgrade"}, status=400)
     upgrade_tile("you", players, levels)
-    return save(request.session, players, owners, levels)
+    return save(request, players, owners, levels)
 
 
 @require_POST
@@ -343,13 +351,13 @@ def act(request):
     else:
         add_note(you, "Skipped")
     you["pending"] = None
-    return save(request.session, players, owners, levels)
+    return save(request, players, owners, levels)
 
 
 @require_POST
 def new_game(request):
     """Start over: clear the board, balances and round counter."""
-    for key in ("players", "owners", "levels", "round"):
+    for key in ("players", "owners", "levels", "round", "saved"):
         request.session.pop(key, None)
     return redirect("game:play")
 
@@ -361,6 +369,7 @@ def play(request):
         "tiles": tiles,
         "players": players,
         "state": page_state(request.session, players, owners, levels),
+        "logged_in": request.user.is_authenticated,
         "tile_price": TILE_PRICE,
         "upgrade_price": UPGRADE_PRICE,
         "start": tiles[players["you"]["pos"]],

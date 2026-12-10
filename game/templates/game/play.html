@@ -47,6 +47,7 @@
   const OWNER_FILL = {you: "#fcc", bot: "#ccf"};
 
   const RESULT = {you: "You win!", bot: "Bot wins.", tie: "Tie."};
+  const SAVED = "{% if logged_in %}Saved to leaderboard.{% else %}Log in to save your score.{% endif %}";
 
   function show({you, bot, owners, levels, round, rounds, worth, winner}) {
     document.querySelectorAll("#board rect").forEach(r => {
@@ -62,7 +63,7 @@
     $("you-bal").textContent = bal(you, worth.you);
     $("bot-bal").textContent = bal(bot, worth.bot);
     $("round").textContent = `${round}/${rounds}`;
-    $("result").textContent = winner ? `Game over. ${RESULT[winner]} You $${worth.you}, bot $${worth.bot}.` : "";
+    $("result").textContent = winner ? `Game over. ${RESULT[winner]} You $${worth.you}, bot $${worth.bot}. ${SAVED}` : "";
     $("card").textContent = [you.card && `Your card: ${you.card}`, bot.card && `Bot card: ${bot.card}`]
       .filter(Boolean).join(" | ");
     if (you.roll) $("die").textContent = `You ${you.roll}${note(you)}, bot ${bot.roll}${note(bot)}`;
