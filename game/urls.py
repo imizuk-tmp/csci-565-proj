@@ -7,4 +7,5 @@ urlpatterns = [
     path("", views.play, name="play"),
     path("roll/", views.roll, name="roll"),
     path("act/", views.act, name="act"),
+    path("buy/", views.buy, name="buy"),
 ]
