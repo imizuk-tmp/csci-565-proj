@@ -54,7 +54,7 @@ def board_tiles():
 
 START_TOKENS = 10
 START_MONEY = 0
-TOKEN_PRICE = 10  # $ per token on a T→$ tile
+TOKEN_PRICE = 10  # $ per token, both ways (T→$ sells, $→T buys)
 
 
 def get_players(session):
@@ -67,10 +67,15 @@ def get_players(session):
 
 
 def land(p):
-    """Apply the effect of the tile the player landed on. Only T→$ does something for now."""
-    if tile_type(p["pos"]) == "t2m":
+    """Apply the effect of the tile the player landed on. Gamble and Event do nothing yet."""
+    kind = tile_type(p["pos"])
+    if kind == "t2m":  # sell all tokens
         p["money"] += p["tokens"] * TOKEN_PRICE
         p["tokens"] = 0
+    elif kind == "m2t":  # buy as many tokens as the money covers; change stays as money
+        bought = p["money"] // TOKEN_PRICE
+        p["tokens"] += bought
+        p["money"] -= bought * TOKEN_PRICE
 
 
 @require_POST
