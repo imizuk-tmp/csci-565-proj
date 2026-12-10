@@ -16,6 +16,7 @@
   <circle id="bot" r="9" fill="blue" cx="{{ bot.bx }}" cy="{{ bot.by }}"/>
 </svg>
 <p>{% csrf_token %}<button id="roll">Roll</button> <span id="die"></span></p>
+<p><b id="card"></b></p>
 <p><button id="buy" hidden>Buy tile (${{ tile_price }})</button>
    <button id="upgrade" hidden>Upgrade tile (${{ upgrade_price }})</button></p>
 <p id="choice" hidden>
@@ -23,7 +24,7 @@
   <input id="amount" type="number" min="1" style="width: 4em">
   <button id="do"></button> <button id="skip">Skip</button>
 </p>
-<p>Red: you. Blue: bot. T: tokens. $: money. Tinted tile: owned. ★: upgrade (more rent).</p>
+<p>Red: you. Blue: bot. T: tokens. $: money. Tinted tile: owned. ★: upgrade (more rent). Event: draw a card.</p>
 <p>You: <span id="you-bal"></span><br>Bot: <span id="bot-bal"></span></p>
 {{ state|json_script:"state" }}
 <script>
@@ -54,6 +55,8 @@
     place("bot", bot.pos, "bx", "by");
     $("you-bal").textContent = bal(you);
     $("bot-bal").textContent = bal(bot);
+    $("card").textContent = [you.card && `Your card: ${you.card}`, bot.card && `Bot card: ${bot.card}`]
+      .filter(Boolean).join(" | ");
     if (you.roll) $("die").textContent = `You ${you.roll}${note(you)}, bot ${bot.roll}${note(bot)}`;
     const c = you.pending;
     $("choice").hidden = !c;
