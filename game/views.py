@@ -55,6 +55,8 @@ def board_tiles():
 START_TOKENS = 10
 START_MONEY = 0
 TOKEN_PRICE = 10  # $ per token, both ways (T→$ sells, $→T buys)
+TILE_PRICE = 50  # $ to buy the tile you stand on (any tile but Start)
+RENT = 10  # $ paid to the owner when the other player lands on an owned tile
 
 
 def get_players(session):
@@ -64,6 +66,45 @@ def get_players(session):
         start = {"pos": 0, "tokens": START_TOKENS, "money": START_MONEY}
         players = {"you": dict(start), "bot": dict(start)}
     return players
+
+
+def get_owners(session):
+    """Owned tiles kept in the session: {"<tile index>": "you" | "bot"}."""
+    return session.get("owners", {})
+
+
+def add_note(p, text):
+    p["note"] = f"{p['note']}; {text}" if p.get("note") else text
+
+
+def can_buy(p, owners):
+    return tile_type(p["pos"]) != "start" and str(p["pos"]) not in owners and p["money"] >= TILE_PRICE
+
+
+def buy_tile(name, players, owners):
+    p = players[name]
+    p["money"] -= TILE_PRICE
+    owners[str(p["pos"])] = name
+    add_note(p, "Bought tile")
+
+
+def pay_rent(name, players, owners):
+    """Landing on the other player's tile costs RENT (or all your money if you have less)."""
+    p = players[name]
+    owner = owners.get(str(p["pos"]))
+    if owner and owner != name and p["money"] > 0:
+        amount = min(RENT, p["money"])
+        p["money"] -= amount
+        players[owner]["money"] += amount
+        add_note(p, f"Paid ${amount} rent")
+
+
+def save(session, players, owners):
+    """Store state and send it to the page (with whether you can buy your tile)."""
+    players["you"]["can_buy"] = can_buy(players["you"], owners)
+    session["players"] = players
+    session["owners"] = owners
+    return JsonResponse({**players, "owners": owners})
 
 
 def offer(p):
@@ -86,18 +127,18 @@ def apply(p, kind, amount=None):
     if kind == "t2m":  # sell `amount` tokens
         p["tokens"] -= amount
         p["money"] += amount * TOKEN_PRICE
-        p["note"] = f"Sold {amount} T"
+        add_note(p, f"Sold {amount} T")
     elif kind == "m2t":  # buy `amount` tokens
         p["tokens"] += amount
         p["money"] -= amount * TOKEN_PRICE
-        p["note"] = f"Bought {amount} T"
+        add_note(p, f"Bought {amount} T")
     elif kind == "gamble":  # 50/50: double or halve your tokens
         if random.random() < 0.5:
             p["tokens"] *= 2
-            p["note"] = "Gamble: won"
+            add_note(p, "Gamble: won")
         else:
             p["tokens"] //= 2
-            p["note"] = "Gamble: lost"
+            add_note(p, "Gamble: lost")
 
 
 def step(p):
@@ -108,26 +149,39 @@ def step(p):
 
 @require_POST
 def roll(request):
-    """You move and may get a choice (answered via /act/). The bot moves and decides on its own:
-    it always takes the full deal."""
-    players = get_players(request.session)
+    """You move, pay rent if needed, and may get a choice (answered via /act/).
+    The bot does the same but decides on its own: full deal, and buys its tile if it can."""
+    players, owners = get_players(request.session), get_owners(request.session)
     you, bot = players["you"], players["bot"]
     if you.get("pending"):
         return JsonResponse({"error": "choose first"}, status=400)
     step(you)
+    pay_rent("you", players, owners)
     you["pending"] = offer(you)
     step(bot)
+    pay_rent("bot", players, owners)
     o = offer(bot)
     if o:
         apply(bot, o["kind"], o["max"])
-    request.session["players"] = players
-    return JsonResponse(players)
+    if can_buy(bot, owners):
+        buy_tile("bot", players, owners)
+    return save(request.session, players, owners)
+
+
+@require_POST
+def buy(request):
+    """Buy the tile you are standing on (allowed until your next roll)."""
+    players, owners = get_players(request.session), get_owners(request.session)
+    if not can_buy(players["you"], owners):
+        return JsonResponse({"error": "can't buy"}, status=400)
+    buy_tile("you", players, owners)
+    return save(request.session, players, owners)
 
 
 @require_POST
 def act(request):
     """Your answer to the pending choice: action=do (with amount) or action=skip."""
-    players = get_players(request.session)
+    players, owners = get_players(request.session), get_owners(request.session)
     you = players["you"]
     pending = you.get("pending")
     if not pending:
@@ -143,18 +197,20 @@ def act(request):
                 return JsonResponse({"error": "bad amount"}, status=400)
         apply(you, pending["kind"], amount)
     else:
-        you["note"] = "Skipped"
+        add_note(you, "Skipped")
     you["pending"] = None
-    request.session["players"] = players
-    return JsonResponse(players)
+    return save(request.session, players, owners)
 
 
 def play(request):
     tiles = board_tiles()
-    players = get_players(request.session)
+    players, owners = get_players(request.session), get_owners(request.session)
+    players["you"]["can_buy"] = can_buy(players["you"], owners)
     return render(request, "game/play.html", {
         "tiles": tiles,
         "players": players,
+        "state": {**players, "owners": owners},
+        "tile_price": TILE_PRICE,
         "start": tiles[players["you"]["pos"]],
         "bot": tiles[players["bot"]["pos"]],
         "size": BOARD_SIZE,

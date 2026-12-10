@@ -14,14 +14,15 @@
   <circle id="bot" r="9" fill="blue" cx="{{ bot.bx }}" cy="{{ bot.by }}"/>
 </svg>
 <p>{% csrf_token %}<button id="roll">Roll</button> <span id="die"></span></p>
+<p><button id="buy" hidden>Buy tile (${{ tile_price }})</button></p>
 <p id="choice" hidden>
   <span id="ask"></span>
   <input id="amount" type="number" min="1" style="width: 4em">
   <button id="do"></button> <button id="skip">Skip</button>
 </p>
-<p>Red: you. Blue: bot. T: tokens. $: money.</p>
+<p>Red: you. Blue: bot. T: tokens. $: money. Tinted tile: owned.</p>
 <p>You: <span id="you-bal"></span><br>Bot: <span id="bot-bal"></span></p>
-{{ players|json_script:"state" }}
+{{ state|json_script:"state" }}
 <script>
   const csrf = document.querySelector("[name=csrfmiddlewaretoken]").value;
   const $ = id => document.getElementById(id);
@@ -35,7 +36,13 @@
   const bal = p => `${p.tokens} T, $${p.money}`;
   const note = p => p.note ? ` (${p.note})` : "";
 
-  function show({you, bot}) {
+  const OWNER_FILL = {you: "#fcc", bot: "#ccf"};
+
+  function show({you, bot, owners}) {
+    document.querySelectorAll("#board rect").forEach(r => {
+      r.setAttribute("fill", OWNER_FILL[owners[r.dataset.tile]] || "white");
+    });
+    $("buy").hidden = !you.can_buy;
     place("token", you.pos, "tx", "ty");
     place("bot", bot.pos, "bx", "by");
     $("you-bal").textContent = bal(you);
@@ -59,6 +66,7 @@
   $("roll").onclick = () => post("{% url 'game:roll' %}");
   $("do").onclick = () => post("{% url 'game:act' %}", new URLSearchParams({action: "do", amount: $("amount").value}));
   $("skip").onclick = () => post("{% url 'game:act' %}", new URLSearchParams({action: "skip"}));
+  $("buy").onclick = () => post("{% url 'game:buy' %}");
   show(JSON.parse($("state").textContent));
 </script>
 <p>Server link: <span id="ws">checking...</span></p>
