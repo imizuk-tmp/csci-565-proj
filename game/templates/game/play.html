@@ -14,28 +14,52 @@
   <circle id="bot" r="9" fill="blue" cx="{{ bot.bx }}" cy="{{ bot.by }}"/>
 </svg>
 <p>{% csrf_token %}<button id="roll">Roll</button> <span id="die"></span></p>
+<p id="choice" hidden>
+  <span id="ask"></span>
+  <input id="amount" type="number" min="1" style="width: 4em">
+  <button id="do"></button> <button id="skip">Skip</button>
+</p>
 <p>Red: you. Blue: bot. T: tokens. $: money.</p>
-<p>You: <span id="you-bal">{{ players.you.tokens }} T, ${{ players.you.money }}</span><br>
-   Bot: <span id="bot-bal">{{ players.bot.tokens }} T, ${{ players.bot.money }}</span></p>
+<p>You: <span id="you-bal"></span><br>Bot: <span id="bot-bal"></span></p>
+{{ players|json_script:"state" }}
 <script>
+  const csrf = document.querySelector("[name=csrfmiddlewaretoken]").value;
+  const $ = id => document.getElementById(id);
+  const ASK = {t2m: ["Sell tokens?", "Sell"], m2t: ["Buy tokens?", "Buy"], gamble: ["Gamble your tokens?", "Gamble"]};
+
   function place(id, pos, xKey, yKey) {
     const tile = document.querySelector(`[data-tile="${pos}"]`);
-    const el = document.getElementById(id);
-    el.setAttribute("cx", tile.dataset[xKey]);
-    el.setAttribute("cy", tile.dataset[yKey]);
+    $(id).setAttribute("cx", tile.dataset[xKey]);
+    $(id).setAttribute("cy", tile.dataset[yKey]);
   }
   const bal = p => `${p.tokens} T, $${p.money}`;
-  document.getElementById("roll").onclick = async () => {
-    const csrf = document.querySelector("[name=csrfmiddlewaretoken]").value;
-    const r = await fetch("{% url 'game:roll' %}", {method: "POST", headers: {"X-CSRFToken": csrf}});
-    const {you, bot} = await r.json();
-    const note = p => p.note ? ` (${p.note})` : "";
-    document.getElementById("die").textContent = `You ${you.roll}${note(you)}, bot ${bot.roll}${note(bot)}`;
+  const note = p => p.note ? ` (${p.note})` : "";
+
+  function show({you, bot}) {
     place("token", you.pos, "tx", "ty");
     place("bot", bot.pos, "bx", "by");
-    document.getElementById("you-bal").textContent = bal(you);
-    document.getElementById("bot-bal").textContent = bal(bot);
-  };
+    $("you-bal").textContent = bal(you);
+    $("bot-bal").textContent = bal(bot);
+    if (you.roll) $("die").textContent = `You ${you.roll}${note(you)}, bot ${bot.roll}${note(bot)}`;
+    const c = you.pending;
+    $("choice").hidden = !c;
+    $("roll").disabled = !!c;
+    if (c) {
+      [$("ask").textContent, $("do").textContent] = ASK[c.kind];
+      $("amount").hidden = c.max === null;
+      $("amount").max = c.max;
+      $("amount").value = c.max;
+    }
+  }
+
+  async function post(url, body) {
+    const r = await fetch(url, {method: "POST", headers: {"X-CSRFToken": csrf}, body});
+    if (r.ok) show(await r.json());
+  }
+  $("roll").onclick = () => post("{% url 'game:roll' %}");
+  $("do").onclick = () => post("{% url 'game:act' %}", new URLSearchParams({action: "do", amount: $("amount").value}));
+  $("skip").onclick = () => post("{% url 'game:act' %}", new URLSearchParams({action: "skip"}));
+  show(JSON.parse($("state").textContent));
 </script>
 <p>Server link: <span id="ws">checking...</span></p>
 <script>

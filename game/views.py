@@ -66,34 +66,85 @@ def get_players(session):
     return players
 
 
-def land(p):
-    """Apply the effect of the tile the player landed on. Event does nothing yet."""
+def offer(p):
+    """The choice a tile gives the player who landed on it, or None. Event does nothing yet.
+
+    max = most tokens that can be sold/bought; None for gamble (all-or-nothing bet).
+    """
     kind = tile_type(p["pos"])
-    p["note"] = ""
-    if kind == "gamble" and p["tokens"] > 0:  # 50/50: double or halve your tokens
+    if kind == "t2m" and p["tokens"] > 0:
+        return {"kind": kind, "max": p["tokens"]}
+    if kind == "m2t" and p["money"] >= TOKEN_PRICE:
+        return {"kind": kind, "max": p["money"] // TOKEN_PRICE}
+    if kind == "gamble" and p["tokens"] > 0:
+        return {"kind": kind, "max": None}
+    return None
+
+
+def apply(p, kind, amount=None):
+    """Do what the player chose on their tile."""
+    if kind == "t2m":  # sell `amount` tokens
+        p["tokens"] -= amount
+        p["money"] += amount * TOKEN_PRICE
+        p["note"] = f"Sold {amount} T"
+    elif kind == "m2t":  # buy `amount` tokens
+        p["tokens"] += amount
+        p["money"] -= amount * TOKEN_PRICE
+        p["note"] = f"Bought {amount} T"
+    elif kind == "gamble":  # 50/50: double or halve your tokens
         if random.random() < 0.5:
             p["tokens"] *= 2
             p["note"] = "Gamble: won"
         else:
             p["tokens"] //= 2
             p["note"] = "Gamble: lost"
-    elif kind == "t2m":  # sell all tokens
-        p["money"] += p["tokens"] * TOKEN_PRICE
-        p["tokens"] = 0
-    elif kind == "m2t":  # buy as many tokens as the money covers; change stays as money
-        bought = p["money"] // TOKEN_PRICE
-        p["tokens"] += bought
-        p["money"] -= bought * TOKEN_PRICE
+
+
+def step(p):
+    p["roll"] = random.randint(1, 6)
+    p["pos"] = (p["pos"] + p["roll"]) % TILE_COUNT
+    p["note"] = ""
 
 
 @require_POST
 def roll(request):
-    """Player rolls, then the bot takes its turn. Each moves clockwise, then its tile acts."""
+    """You move and may get a choice (answered via /act/). The bot moves and decides on its own:
+    it always takes the full deal."""
     players = get_players(request.session)
-    for p in players.values():
-        p["roll"] = random.randint(1, 6)
-        p["pos"] = (p["pos"] + p["roll"]) % TILE_COUNT
-        land(p)
+    you, bot = players["you"], players["bot"]
+    if you.get("pending"):
+        return JsonResponse({"error": "choose first"}, status=400)
+    step(you)
+    you["pending"] = offer(you)
+    step(bot)
+    o = offer(bot)
+    if o:
+        apply(bot, o["kind"], o["max"])
+    request.session["players"] = players
+    return JsonResponse(players)
+
+
+@require_POST
+def act(request):
+    """Your answer to the pending choice: action=do (with amount) or action=skip."""
+    players = get_players(request.session)
+    you = players["you"]
+    pending = you.get("pending")
+    if not pending:
+        return JsonResponse({"error": "nothing to choose"}, status=400)
+    if request.POST.get("action") == "do":
+        amount = None
+        if pending["max"] is not None:
+            try:
+                amount = int(request.POST.get("amount", pending["max"]))
+            except ValueError:
+                return JsonResponse({"error": "bad amount"}, status=400)
+            if not 1 <= amount <= pending["max"]:
+                return JsonResponse({"error": "bad amount"}, status=400)
+        apply(you, pending["kind"], amount)
+    else:
+        you["note"] = "Skipped"
+    you["pending"] = None
     request.session["players"] = players
     return JsonResponse(players)
 
