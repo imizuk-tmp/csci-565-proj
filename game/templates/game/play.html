@@ -29,7 +29,8 @@
     const csrf = document.querySelector("[name=csrfmiddlewaretoken]").value;
     const r = await fetch("{% url 'game:roll' %}", {method: "POST", headers: {"X-CSRFToken": csrf}});
     const {you, bot} = await r.json();
-    document.getElementById("die").textContent = `You ${you.roll}, bot ${bot.roll}`;
+    const note = p => p.note ? ` (${p.note})` : "";
+    document.getElementById("die").textContent = `You ${you.roll}${note(you)}, bot ${bot.roll}${note(bot)}`;
     place("token", you.pos, "tx", "ty");
     place("bot", bot.pos, "bx", "by");
     document.getElementById("you-bal").textContent = bal(you);
