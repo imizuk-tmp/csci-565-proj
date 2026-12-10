@@ -7,6 +7,8 @@
   <rect data-tile="{{ t.i }}" x="-{{ half }}" y="-{{ half }}" width="{{ tile }}" height="{{ tile }}"
         fill="white" stroke="black"
         transform="translate({{ t.x }} {{ t.y }}) rotate({{ t.deg }})"/>
+  <text x="{{ t.x }}" y="{{ t.y }}" text-anchor="middle" dominant-baseline="central"
+        font-size="{% if t.i == 0 %}9{% else %}12{% endif %}">{{ t.tag }}</text>
   {% endfor %}
 </svg>
 <p>Server link: <span id="ws">checking...</span></p>
