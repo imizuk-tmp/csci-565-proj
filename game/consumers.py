@@ -6,16 +6,6 @@ from . import online
 from .models import Room
 
 
-class PingConsumer(JsonWebsocketConsumer):
-    """Placeholder that proves WebSockets work."""
-
-    def connect(self):
-        self.accept()
-
-    def receive_json(self, content):
-        self.send_json({"pong": content})
-
-
 class RoomConsumer(JsonWebsocketConsumer):
     """One open room page. Gets actions from its player and sends every state change to both."""
 

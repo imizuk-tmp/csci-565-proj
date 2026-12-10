@@ -6,18 +6,21 @@ Read this before changing anything. The plan, owners and the `GameResult` contra
 - CSCI 565 (server-side web) final project by **Ivan** and **Akash**: a browser game with login,
   multiplayer and a leaderboard.
 - Stack: Django + Django Channels (WebSockets), Docker, deployed on Google Cloud Run.
-- Game: TBD (update this line when chosen).
+- Game: **Gamble Street**: a ring of 24 tiles, tokens and money, buy/upgrade tiles, event cards,
+  20 rounds, highest worth wins. Play vs a bot (`/game/`) or online 2-player rooms (`/game/online/`).
 
 ## Keep it simple (required)
 - Bare-bones game mechanics: only what is needed to play, win and score.
-- Almost no styling: plain HTML, no CSS frameworks, no images unless needed to play.
+- Styling: one CSS file (`static/css/style.css`, linked in `templates/base.html`), owned by Akash.
+  No CSS frameworks. Never rename or remove element `id`s: the game JavaScript uses them.
 - Very brief wording on pages: short labels, no paragraphs.
 - Fewest files and dependencies that work. No extra features nobody asked for.
 
 ## Layout
 - `config/`: settings, root `urls.py`, `asgi.py` (HTTP + WebSocket routing).
 - `templates/base.html`: shared page frame and nav. Each person may add their own nav link there.
-- `game/`: `GameResult` model, play page, `consumers.py` + `routing.py` (WebSockets, `/ws/...`).
+- `game/`: `GameResult` and `Room` models; `views.py` = rules + bot game; `online.py` = rooms;
+  `consumers.py` + `routing.py` = room WebSocket (`/ws/room/<code>/`).
 - `accounts/`, `leaderboard/`: already registered and routed (`/accounts/`, `/leaderboard/`); just fill them in.
 
 ## Who owns what
@@ -25,7 +28,9 @@ Ask your human which person you are working for, then stay inside that person's 
 
 | Area | Owner | Folder |
 |---|---|---|
-| Project setup, settings, Dockerfile, deploy | Ivan | project package, `Dockerfile` |
+| Project setup, settings, Dockerfile | Ivan | project package, `Dockerfile` |
+| Cloud Run deploy (README Deploy section) | Akash | - |
+| Styling | Akash | `static/css/`, `templates/base.html` |
 | Game (single player) + multiplayer | Ivan | `game/` |
 | Sign up / login / logout | Akash | `accounts/` |
 | Leaderboard | Akash | `leaderboard/` |
