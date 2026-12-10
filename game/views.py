@@ -67,9 +67,17 @@ def get_players(session):
 
 
 def land(p):
-    """Apply the effect of the tile the player landed on. Gamble and Event do nothing yet."""
+    """Apply the effect of the tile the player landed on. Event does nothing yet."""
     kind = tile_type(p["pos"])
-    if kind == "t2m":  # sell all tokens
+    p["note"] = ""
+    if kind == "gamble" and p["tokens"] > 0:  # 50/50: double or halve your tokens
+        if random.random() < 0.5:
+            p["tokens"] *= 2
+            p["note"] = "Gamble: won"
+        else:
+            p["tokens"] //= 2
+            p["note"] = "Gamble: lost"
+    elif kind == "t2m":  # sell all tokens
         p["money"] += p["tokens"] * TOKEN_PRICE
         p["tokens"] = 0
     elif kind == "m2t":  # buy as many tokens as the money covers; change stays as money
