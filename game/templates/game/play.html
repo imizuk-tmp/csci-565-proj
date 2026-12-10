@@ -3,15 +3,7 @@
 {% block content %}
 <h1>Play</h1>
 <svg id="board" viewBox="0 0 {{ size }} {{ size }}" width="100%" style="max-width: {{ size }}px">
-  {% for t in tiles %}
-  <rect data-tile="{{ t.i }}" data-type="{{ t.type }}" data-tx="{{ t.tx }}" data-ty="{{ t.ty }}" data-bx="{{ t.bx }}" data-by="{{ t.by }}" x="-{{ half }}" y="-{{ half }}" width="{{ tile }}" height="{{ tile }}"
-        fill="white" stroke="black"
-        transform="translate({{ t.x }} {{ t.y }}) rotate({{ t.deg }})"/>
-  <text x="{{ t.x }}" y="{{ t.y }}" text-anchor="middle" dominant-baseline="central"
-        font-size="{{ t.font }}">{{ t.tag }}</text>
-  <text id="lvl-{{ t.i }}" x="{{ t.x }}" y="{{ t.ly }}" text-anchor="middle" dominant-baseline="central"
-        font-size="8"></text>
-  {% endfor %}
+  {% include "game/_tiles.html" %}
   <circle id="token" r="9" fill="red" cx="{{ start.tx }}" cy="{{ start.ty }}"/>
   <circle id="bot" r="9" fill="blue" cx="{{ bot.bx }}" cy="{{ bot.by }}"/>
 </svg>
