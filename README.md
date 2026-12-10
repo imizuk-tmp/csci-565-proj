@@ -9,8 +9,8 @@ so we rarely edit the same files.
 
 | Step | Who | Branch | What | Needs |
 |---|---|---|---|---|
-| 0 | Ivan | `ivan/skeleton` | Django + Channels project, Dockerfile, hello page live on Cloud Run, `GameResult` model | - |
-| 1 | Ivan | `ivan/game` | The game (`game/`), single player, deployed | 0 |
+| 0 | Ivan | `ivan/skeleton` | Django + Channels project, all apps routed, Dockerfile, `GameResult` model (done) | - |
+| 1 | Ivan | `ivan/game`, `ivan/deploy` | The game (`game/`), single player; deploy to Cloud Run | 0 |
 | 1 | Akash | `akash/login` | Sign up / login / logout (`accounts/`, Django auth) | 0 |
 | 2 | Ivan | `ivan/multiplayer` | Rooms and turns for different players over WebSockets (`game/consumers.py`) | game + login |
 | 3 | Akash | `akash/leaderboard` | Leaderboard page (`leaderboard/`) reading finished games | `GameResult` |
@@ -31,7 +31,20 @@ Change this table first (in its own pull request) if a field has to change.
 
 ## Setup
 
-_Add run steps here once the stack is set up._
+Python 3.12+.
+
+```
+python -m venv .venv
+.venv\Scripts\activate          (Mac/Linux: source .venv/bin/activate)
+pip install -r requirements.txt
+copy .env.example .env          (Mac/Linux: cp .env.example .env)
+python manage.py migrate
+python manage.py runserver
+```
+
+Open http://127.0.0.1:8000. The Play page should say "Server link: ok" (WebSockets work).
+
+Docker: `docker build -t game .` then `docker run -p 8080:8080 game`, open http://localhost:8080.
 
 ## How we work
 

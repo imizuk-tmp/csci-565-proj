@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Play{% endblock %}
+{% block content %}
+<h1>Play</h1>
+<p>Game coming soon.</p>
+<p>Server link: <span id="ws">checking...</span></p>
+<script>
+  const proto = location.protocol === "https:" ? "wss" : "ws";
+  const ws = new WebSocket(`${proto}://${location.host}/ws/ping/`);
+  const out = document.getElementById("ws");
+  ws.onopen = () => ws.send(JSON.stringify({hi: 1}));
+  ws.onmessage = () => { out.textContent = "ok"; ws.close(); };
+  ws.onerror = () => { out.textContent = "failed"; };
+</script>
+{% endblock %}
