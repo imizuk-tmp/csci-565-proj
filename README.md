@@ -56,8 +56,11 @@ Deploy `main` from this folder (requires `gcloud` login and Docker):
 export HOST=monopoly-gamble-162764310902.us-west1.run.app
 export IMG=us-west1-docker.pkg.dev/chess-512523/chess/chess:latest
 export BUCKET=chess-512523-monopoly-gamble-db
-# Once only: create the bucket that stores the SQLite database.
+# Once only: create the bucket and let the Cloud Run service account use it.
 gcloud storage buckets create "gs://$BUCKET" --project chess-512523 --location us-west1
+gcloud storage buckets add-iam-policy-binding "gs://$BUCKET" --project chess-512523 \
+  --member="serviceAccount:162764310902-compute@developer.gserviceaccount.com" \
+  --role="roles/storage.objectUser"
 gcloud auth configure-docker us-west1-docker.pkg.dev
 docker build -t "$IMG" .
 docker push "$IMG"
