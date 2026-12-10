@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Room {{ code }}{% endblock %}
+{% block content %}
+<h1>Room {{ code }}</h1>
+<svg id="board" viewBox="0 0 {{ size }} {{ size }}" width="100%" style="max-width: {{ size }}px">
+  {% include "game/_tiles.html" %}
+  <circle id="t-p1" r="9" fill="red"/>
+  <circle id="t-p2" r="9" fill="blue"/>
+</svg>
+<p>Round <span id="round"></span>. <b id="status"></b> <span id="error"></span></p>
+<p><b id="result"></b></p>
+<p><button id="roll">Roll</button> <button id="end">End turn</button></p>
+<p id="log"></p>
+<p><b id="card"></b></p>
+<p><button id="buy" hidden>Buy tile (${{ tile_price }})</button>
+   <button id="upgrade" hidden>Upgrade tile (${{ upgrade_price }})</button></p>
+<p id="choice" hidden>
+  <span id="ask"></span>
+  <input id="amount" type="number" min="1" style="width: 4em">
+  <button id="do"></button> <button id="skip">Skip</button>
+</p>
+<p>T: tokens. $: money. Tinted tile: owned. ★: upgrade (more rent). Event: draw a card.<br>
+   Worth = $ + T × $10 + tiles. Highest worth after the last round wins.</p>
+<p><span id="bal-p1"></span><br><span id="bal-p2"></span></p>
+{{ state|json_script:"state" }}
+<script>
+  const $ = id => document.getElementById(id);
+  const ME = "{{ me }}";
+  const COLOR = {p1: "Red", p2: "Blue"};
+  const FILL = {p1: "#fcc", p2: "#ccf"};
+  const ASK = {t2m: ["Sell tokens?", "Sell"], m2t: ["Buy tokens?", "Buy"], gamble: ["Gamble your tokens?", "Gamble"]};
+
+  function place(id, pos, xKey, yKey) {
+    const tile = document.querySelector(`[data-tile="${pos}"]`);
+    $(id).setAttribute("cx", tile.dataset[xKey]);
+    $(id).setAttribute("cy", tile.dataset[yKey]);
+  }
+
+  function show(s) {
+    const name = seat => seat === ME ? "You" : (s.names[seat] || "Player 2");
+    document.querySelectorAll("#board rect").forEach(r => {
+      const i = r.dataset.tile, level = s.levels[i] || 1;
+      r.setAttribute("fill", FILL[s.owners[i]] || "white");
+      r.setAttribute("stroke-width", level);
+      $(`lvl-${i}`).textContent = "★".repeat(level - 1);
+    });
+    place("t-p1", s.players.p1.pos, "tx", "ty");
+    place("t-p2", s.players.p2.pos, "bx", "by");
+    for (const seat of ["p1", "p2"]) {
+      const p = s.players[seat];
+      $(`bal-${seat}`).textContent = `${COLOR[seat]}: ${name(seat)}: ${p.tokens} T, $${p.money} (worth $${s.worth[seat]})`;
+    }
+    $("round").textContent = `${s.round}/${s.rounds}`;
+    const mine = s.ready && !s.winner && s.turn === ME;
+    $("status").textContent = !s.ready ? "Waiting for player 2: send them this page's link."
+      : s.winner ? "" : mine ? "Your turn." : `${name(s.turn)}'s turn.`;
+    const won = s.winner === "tie" ? "Tie." : s.winner === ME ? "You win!" : `${name(s.winner)} wins.`;
+    $("result").textContent = s.winner
+      ? `Game over. ${won} ${name("p1")} $${s.worth.p1}, ${name("p2")} $${s.worth.p2}. Saved to leaderboard.` : "";
+    $("log").textContent = ["p1", "p2"].filter(seat => s.players[seat].roll)
+      .map(seat => `${name(seat)} rolled ${s.players[seat].roll}${s.players[seat].note ? ` (${s.players[seat].note})` : ""}`)
+      .join(". ");
+    $("card").textContent = ["p1", "p2"].filter(seat => s.players[seat].card)
+      .map(seat => `${name(seat)}: ${s.players[seat].card}`).join(" | ");
+    $("roll").disabled = !(mine && s.can.roll);
+    $("end").disabled = !(mine && s.can.end);
+    $("buy").hidden = !(mine && s.can.buy);
+    $("upgrade").hidden = !(mine && s.can.upgrade);
+    const c = mine && s.players[ME].pending;
+    $("choice").hidden = !c;
+    if (c) {
+      [$("ask").textContent, $("do").textContent] = ASK[c.kind];
+      $("amount").hidden = c.max === null;
+      $("amount").max = c.max;
+      $("amount").value = c.max;
+    }
+  }
+
+  const proto = location.protocol === "https:" ? "wss" : "ws";
+  const ws = new WebSocket(`${proto}://${location.host}/ws/room/{{ code }}/`);
+  ws.onmessage = e => {
+    const msg = JSON.parse(e.data);
+    $("error").textContent = msg.error || "";
+    if (msg.state) show(msg.state);
+  };
+  ws.onclose = () => { $("status").textContent = "Disconnected: reload the page."; };
+  const send = (action, extra) => ws.send(JSON.stringify({action, ...extra}));
+  $("roll").onclick = () => send("roll");
+  $("end").onclick = () => send("end");
+  $("buy").onclick = () => send("buy");
+  $("upgrade").onclick = () => send("upgrade");
+  $("do").onclick = () => send("do", {amount: $("amount").value});
+  $("skip").onclick = () => send("skip");
+  show(JSON.parse($("state").textContent));
+</script>
+{% endblock %}

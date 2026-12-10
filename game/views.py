@@ -275,7 +275,7 @@ def draw_card(name, players, owners, levels):
     me = players[name]
     if tile_type(me["pos"]) != "event":
         return
-    other = players["bot" if name == "you" else "you"]
+    other = next(p for key, p in players.items() if key != name)
     text, effect = random.choice(CARDS)
     effect(me, other, name, owners, levels)
     me["card"] = text

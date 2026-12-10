@@ -1,0 +1,9 @@
+{% for t in tiles %}
+<rect data-tile="{{ t.i }}" data-type="{{ t.type }}" data-tx="{{ t.tx }}" data-ty="{{ t.ty }}" data-bx="{{ t.bx }}" data-by="{{ t.by }}" x="-{{ half }}" y="-{{ half }}" width="{{ tile }}" height="{{ tile }}"
+      fill="white" stroke="black"
+      transform="translate({{ t.x }} {{ t.y }}) rotate({{ t.deg }})"/>
+<text x="{{ t.x }}" y="{{ t.y }}" text-anchor="middle" dominant-baseline="central"
+      font-size="{{ t.font }}">{{ t.tag }}</text>
+<text id="lvl-{{ t.i }}" x="{{ t.x }}" y="{{ t.ly }}" text-anchor="middle" dominant-baseline="central"
+      font-size="8"></text>
+{% endfor %}
