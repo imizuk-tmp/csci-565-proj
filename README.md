@@ -1,6 +1,20 @@
-# CSCI 565 Final Project
+# Gamble Street (CSCI 565 Final Project)
 
 Server-side web project for CSCI 565 by Ivan Miziuk and Akash.
+
+Live: https://monopoly-gamble-162764310902.us-west1.run.app
+
+## How to play
+
+- A ring of 24 tiles. Roll the die and move. Everyone starts with 10 tokens (T) and $0.
+- Tiles: **T→$** sell tokens ($10 each), **$→T** buy tokens, **Gamble** double or halve your tokens,
+  **Event** draw a random card (money, tokens, swap places, free upgrade, storm, ...).
+- **Buy tile** ($50) on any tile but Start; the other player pays you rent when they land there.
+  **Upgrade** your tile ($50, up to 2 times): each ★ adds $10 rent.
+- 20 rounds. Worth = $ + tokens × $10 + what you paid for your tiles. Highest worth wins.
+- **Play**: you vs a bot. **Online**: log in, create a room, send the code to a friend, take turns
+  (Roll, choose, Buy/Upgrade, End turn). Many rooms can run at once.
+- Logged-in players' finished games go to the **Leaderboard**.
 
 ## Plan
 
@@ -10,10 +24,12 @@ so we rarely edit the same files.
 | Step | Who | Branch | What | Needs |
 |---|---|---|---|---|
 | 0 | Ivan | `ivan/skeleton` | Django + Channels project, all apps routed, Dockerfile, `GameResult` model (done) | - |
-| 1 | Ivan | `ivan/game`, `ivan/deploy` | The game (`game/`), single player; deploy to Cloud Run | 0 |
-| 1 | Akash | `akash/login` | Sign up / login / logout (`accounts/`, Django auth) | 0 |
-| 2 | Ivan | `ivan/multiplayer` | Rooms and turns for different players over WebSockets (`game/consumers.py`) | game + login |
-| 3 | Akash | `akash/leaderboard` | Leaderboard page (`leaderboard/`) reading finished games | `GameResult` |
+| 1 | Ivan | `ivan/*` | The game (`game/`), single player vs bot (done) | 0 |
+| 1 | Akash | `akash/login` | Sign up / login / logout (`accounts/`, Django auth) (done) | 0 |
+| 2 | Ivan | `ivan/multiplayer` | Online 2-player rooms and turns over WebSockets (`game/online.py`, `game/consumers.py`) (done) | game + login |
+| 3 | Akash | `akash/leaderboard` | Leaderboard page (`leaderboard/`) reading finished games (done) | `GameResult` |
+| 4 | Akash | `akash/deploy`, `akash/persistent-db` | Cloud Run deploy, database kept in a storage bucket (done) | 0 |
+| 5 | Akash | `akash/style` | Styling | all |
 
 ### Shared contract: `GameResult`
 
@@ -42,7 +58,8 @@ python manage.py migrate
 python manage.py runserver
 ```
 
-Open http://127.0.0.1:8000. The Play page should say "Server link: ok" (WebSockets work).
+Open http://127.0.0.1:8000. To test online play, sign up two accounts in two browsers
+(or `localhost` and `127.0.0.1`, which keep separate logins) and join the same room.
 
 Docker: `docker build -t game .` then `docker run -p 8080:8080 game`, open http://localhost:8080.
 
@@ -71,8 +88,8 @@ gcloud run deploy monopoly-gamble --project chess-512523 --region us-west1 --ima
   --set-env-vars "DJANGO_SECRET_KEY=$(python -c 'import secrets; print(secrets.token_urlsafe(50))'),DJANGO_DEBUG=0,DJANGO_ALLOWED_HOSTS=$HOST,DJANGO_CSRF_TRUSTED_ORIGINS=https://$HOST,DJANGO_DB_PATH=/data/db.sqlite3"
 ```
 
-Open https://monopoly-gamble-162764310902.us-west1.run.app/game/ and check that "Server link: ok" appears.
-`--max-instances 1` is required because the game keeps state in one server's memory.
+Open https://monopoly-gamble-162764310902.us-west1.run.app/game/ and roll once to check it works.
+`--max-instances 1` is required: online rooms send live updates through one server's memory (in-memory channel layer).
 The bucket mounted at `/data` keeps the SQLite database, so users and results survive redeploys.
 To test it, sign up, redeploy, then log in with the same account.
 
