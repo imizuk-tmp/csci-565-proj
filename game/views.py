@@ -2,7 +2,7 @@ import math
 import random
 
 from django.http import JsonResponse
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
 TILE_COUNT = 24
@@ -60,6 +60,7 @@ TILE_PRICE = 50  # $ to buy the tile you stand on (any tile but Start)
 RENT = 10  # $ rent per tile level, paid when the other player lands on an owned tile
 UPGRADE_PRICE = 50  # $ per upgrade of a tile you own
 MAX_LEVEL = 3  # bought tile = level 1, so 2 upgrades max
+ROUNDS = 20  # game ends after this many rolls; higher worth wins
 
 
 def get_state(session):
@@ -68,6 +69,7 @@ def get_state(session):
     players: position, tokens, money for "you" and "bot"
     owners:  {"<tile index>": "you" | "bot"}
     levels:  {"<tile index>": 1..MAX_LEVEL} for owned tiles
+    round:   rolls done so far (stored separately, see get_round)
     """
     players = session.get("players")
     if not players:
@@ -118,15 +120,43 @@ def pay_rent(name, players, owners, levels):
         add_note(p, f"Paid ${amount} rent")
 
 
-def save(session, players, owners, levels):
-    """Store state and send it to the page (with what you can buy/upgrade right now)."""
+def get_round(session):
+    return session.get("round", 0)
+
+
+def worth(name, players, owners, levels):
+    """Score: money + tokens at $10 + what you paid for your tiles and upgrades."""
+    p = players[name]
+    tiles = sum(TILE_PRICE + (levels.get(t, 1) - 1) * UPGRADE_PRICE for t, o in owners.items() if o == name)
+    return p["money"] + p["tokens"] * TOKEN_PRICE + tiles
+
+
+def is_over(session):
+    """The game ends once all rounds are rolled and your last choice is answered."""
+    players, _, _ = get_state(session)
+    return get_round(session) >= ROUNDS and not players["you"].get("pending")
+
+
+def page_state(session, players, owners, levels):
+    """Everything the page needs: players, tiles, round, worth and the winner when the game is over."""
     you = players["you"]
-    you["can_buy"] = can_buy(you, owners)
-    you["can_upgrade"] = can_upgrade("you", you, owners, levels)
+    over = get_round(session) >= ROUNDS and not you.get("pending")
+    you["can_buy"] = not over and can_buy(you, owners)
+    you["can_upgrade"] = not over and can_upgrade("you", you, owners, levels)
+    w = {name: worth(name, players, owners, levels) for name in players}
+    winner = None
+    if over:
+        winner = "you" if w["you"] > w["bot"] else "bot" if w["bot"] > w["you"] else "tie"
+    return {**players, "owners": owners, "levels": levels,
+            "round": get_round(session), "rounds": ROUNDS, "worth": w, "winner": winner}
+
+
+def save(session, players, owners, levels):
+    """Store state and send it to the page."""
     session["players"] = players
     session["owners"] = owners
     session["levels"] = levels
-    return JsonResponse({**players, "owners": owners, "levels": levels})
+    return JsonResponse(page_state(session, players, owners, levels))
 
 
 def offer(p):
@@ -252,6 +282,9 @@ def roll(request):
     you, bot = players["you"], players["bot"]
     if you.get("pending"):
         return JsonResponse({"error": "choose first"}, status=400)
+    if is_over(request.session):
+        return JsonResponse({"error": "game over"}, status=400)
+    request.session["round"] = get_round(request.session) + 1
     step(you)
     pay_rent("you", players, owners, levels)
     draw_card("you", players, owners, levels)
@@ -273,7 +306,7 @@ def roll(request):
 def buy(request):
     """Buy the tile you are standing on (allowed until your next roll)."""
     players, owners, levels = get_state(request.session)
-    if not can_buy(players["you"], owners):
+    if is_over(request.session) or not can_buy(players["you"], owners):
         return JsonResponse({"error": "can't buy"}, status=400)
     buy_tile("you", players, owners, levels)
     return save(request.session, players, owners, levels)
@@ -283,7 +316,7 @@ def buy(request):
 def upgrade(request):
     """Upgrade your own tile you are standing on (allowed until your next roll)."""
     players, owners, levels = get_state(request.session)
-    if not can_upgrade("you", players["you"], owners, levels):
+    if is_over(request.session) or not can_upgrade("you", players["you"], owners, levels):
         return JsonResponse({"error": "can't upgrade"}, status=400)
     upgrade_tile("you", players, levels)
     return save(request.session, players, owners, levels)
@@ -313,16 +346,21 @@ def act(request):
     return save(request.session, players, owners, levels)
 
 
+@require_POST
+def new_game(request):
+    """Start over: clear the board, balances and round counter."""
+    for key in ("players", "owners", "levels", "round"):
+        request.session.pop(key, None)
+    return redirect("game:play")
+
+
 def play(request):
     tiles = board_tiles()
     players, owners, levels = get_state(request.session)
-    you = players["you"]
-    you["can_buy"] = can_buy(you, owners)
-    you["can_upgrade"] = can_upgrade("you", you, owners, levels)
     return render(request, "game/play.html", {
         "tiles": tiles,
         "players": players,
-        "state": {**players, "owners": owners, "levels": levels},
+        "state": page_state(request.session, players, owners, levels),
         "tile_price": TILE_PRICE,
         "upgrade_price": UPGRADE_PRICE,
         "start": tiles[players["you"]["pos"]],
