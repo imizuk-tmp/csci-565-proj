@@ -130,7 +130,7 @@ def save(session, players, owners, levels):
 
 
 def offer(p):
-    """The choice a tile gives the player who landed on it, or None. Event does nothing yet.
+    """The choice a tile gives the player who landed on it, or None (Event draws a card instead).
 
     max = most tokens that can be sold/bought; None for gamble (all-or-nothing bet).
     """
@@ -167,6 +167,81 @@ def step(p):
     p["roll"] = random.randint(1, 6)
     p["pos"] = (p["pos"] + p["roll"]) % TILE_COUNT
     p["note"] = ""
+    p["card"] = ""
+
+
+# Event cards. Each takes (me, other, my name, owners, levels) and changes the game.
+def card_find(me, other, name, owners, levels):
+    me["money"] += 40
+
+
+def card_tax(me, other, name, owners, levels):
+    me["money"] -= min(20, me["money"])
+
+
+def card_token_rain(me, other, name, owners, levels):
+    me["tokens"] += 3
+
+
+def card_pickpocket(me, other, name, owners, levels):
+    me["tokens"] -= min(2, me["tokens"])
+
+
+def card_rob(me, other, name, owners, levels):
+    amount = min(20, other["money"])
+    other["money"] -= amount
+    me["money"] += amount
+
+
+def card_swap(me, other, name, owners, levels):
+    me["pos"], other["pos"] = other["pos"], me["pos"]
+
+
+def card_payday(me, other, name, owners, levels):
+    me["money"] += 10 * sum(1 for owner in owners.values() if owner == name)
+
+
+def card_free_upgrade(me, other, name, owners, levels):
+    mine = [t for t, owner in owners.items() if owner == name and levels.get(t, 1) < MAX_LEVEL]
+    if mine:
+        tile = random.choice(mine)
+        levels[tile] = levels.get(tile, 1) + 1
+
+
+def card_back_to_start(me, other, name, owners, levels):
+    me["pos"] = 0
+
+
+def card_storm(me, other, name, owners, levels):
+    """Every upgraded tile on the board loses one level."""
+    for tile, level in levels.items():
+        levels[tile] = max(1, level - 1)
+
+
+CARDS = [
+    ("Lucky find: +$40", card_find),
+    ("Tax: -$20", card_tax),
+    ("Token rain: +3 T", card_token_rain),
+    ("Pickpocket: -2 T", card_pickpocket),
+    ("Rob the other player: take $20", card_rob),
+    ("Swap places with the other player", card_swap),
+    ("Payday: +$10 per tile you own", card_payday),
+    ("Free upgrade on one of your tiles", card_free_upgrade),
+    ("Back to Start", card_back_to_start),
+    ("Storm: all upgrades lose a level", card_storm),
+]
+
+
+def draw_card(name, players, owners, levels):
+    """On an Event tile: draw a random card and do what it says."""
+    me = players[name]
+    if tile_type(me["pos"]) != "event":
+        return
+    other = players["bot" if name == "you" else "you"]
+    text, effect = random.choice(CARDS)
+    effect(me, other, name, owners, levels)
+    me["card"] = text
+    add_note(me, f"Card: {text}")
 
 
 @require_POST
@@ -179,9 +254,11 @@ def roll(request):
         return JsonResponse({"error": "choose first"}, status=400)
     step(you)
     pay_rent("you", players, owners, levels)
+    draw_card("you", players, owners, levels)
     you["pending"] = offer(you)
     step(bot)
     pay_rent("bot", players, owners, levels)
+    draw_card("bot", players, owners, levels)
     o = offer(bot)
     if o:
         apply(bot, o["kind"], o["max"])
