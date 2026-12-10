@@ -2,7 +2,13 @@
 {% block title %}Play{% endblock %}
 {% block content %}
 <h1>Play</h1>
-<p>Game coming soon.</p>
+<svg id="board" viewBox="0 0 {{ size }} {{ size }}" width="100%" style="max-width: {{ size }}px">
+  {% for t in tiles %}
+  <rect data-tile="{{ t.i }}" x="-{{ half }}" y="-{{ half }}" width="{{ tile }}" height="{{ tile }}"
+        fill="white" stroke="black"
+        transform="translate({{ t.x }} {{ t.y }}) rotate({{ t.deg }})"/>
+  {% endfor %}
+</svg>
 <p>Server link: <span id="ws">checking...</span></p>
 <script>
   const proto = location.protocol === "https:" ? "wss" : "ws";
