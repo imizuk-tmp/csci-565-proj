@@ -55,16 +55,23 @@ Deploy `main` from this folder (requires `gcloud` login and Docker):
 ```
 export HOST=monopoly-gamble-162764310902.us-west1.run.app
 export IMG=us-west1-docker.pkg.dev/chess-512523/chess/chess:latest
+export BUCKET=chess-512523-monopoly-gamble-db
+# Once only: create the bucket that stores the SQLite database.
+gcloud storage buckets create "gs://$BUCKET" --project chess-512523 --location us-west1
 gcloud auth configure-docker us-west1-docker.pkg.dev
 docker build -t "$IMG" .
 docker push "$IMG"
 gcloud run deploy monopoly-gamble --project chess-512523 --region us-west1 --image "$IMG" \
-  --allow-unauthenticated --max-instances 1 --port 8080 \
-  --set-env-vars "DJANGO_SECRET_KEY=$(python -c 'import secrets; print(secrets.token_urlsafe(50))'),DJANGO_DEBUG=0,DJANGO_ALLOWED_HOSTS=$HOST,DJANGO_CSRF_TRUSTED_ORIGINS=https://$HOST"
+  --allow-unauthenticated --max-instances 1 --port 8080 --execution-environment gen2 \
+  --add-volume name=db,type=cloud-storage,bucket="$BUCKET" \
+  --add-volume-mount volume=db,mount-path=/data \
+  --set-env-vars "DJANGO_SECRET_KEY=$(python -c 'import secrets; print(secrets.token_urlsafe(50))'),DJANGO_DEBUG=0,DJANGO_ALLOWED_HOSTS=$HOST,DJANGO_CSRF_TRUSTED_ORIGINS=https://$HOST,DJANGO_DB_PATH=/data/db.sqlite3"
 ```
 
 Open https://monopoly-gamble-162764310902.us-west1.run.app/game/ and check that "Server link: ok" appears.
 `--max-instances 1` is required because the game keeps state in one server's memory.
+The bucket mounted at `/data` keeps the SQLite database, so users and results survive redeploys.
+To test it, sign up, redeploy, then log in with the same account.
 
 ## How we work
 
