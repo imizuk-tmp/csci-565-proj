@@ -19,7 +19,7 @@
   <input id="amount" type="number" min="1" style="width: 4em">
   <button id="do"></button> <button id="skip">Skip</button>
 </p>
-<p>Red: you. Blue: bot. T: tokens. $: money. Tinted tile: owned. ★: upgrade (more rent). Event: draw a card.<br>
+<p class="legend">Red: you. Blue: bot. T: tokens. $: money. Tinted tile: owned. ★: upgrade (more rent). Event: draw a card.<br>
    Worth = $ + T × $10 + tiles. Highest worth after the last round wins.</p>
 <p>You: <span id="you-bal"></span><br>Bot: <span id="bot-bal"></span></p>
 {{ state|json_script:"state" }}
