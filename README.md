@@ -48,22 +48,22 @@ Docker: `docker build -t game .` then `docker run -p 8080:8080 game`, open http:
 
 ## Deploy
 
-Live: https://chess-162764310902.us-west1.run.app
+Live: https://monopoly-gamble-162764310902.us-west1.run.app
 
 Deploy `main` from this folder (requires `gcloud` login and Docker):
 
 ```
-export HOST=chess-162764310902.us-west1.run.app
+export HOST=monopoly-gamble-162764310902.us-west1.run.app
 export IMG=us-west1-docker.pkg.dev/chess-512523/chess/chess:latest
 gcloud auth configure-docker us-west1-docker.pkg.dev
 docker build -t "$IMG" .
 docker push "$IMG"
-gcloud run deploy chess --project chess-512523 --region us-west1 --image "$IMG" \
+gcloud run deploy monopoly-gamble --project chess-512523 --region us-west1 --image "$IMG" \
   --allow-unauthenticated --max-instances 1 --port 8080 \
   --set-env-vars "DJANGO_SECRET_KEY=$(python -c 'import secrets; print(secrets.token_urlsafe(50))'),DJANGO_DEBUG=0,DJANGO_ALLOWED_HOSTS=$HOST,DJANGO_CSRF_TRUSTED_ORIGINS=https://$HOST"
 ```
 
-Open https://chess-162764310902.us-west1.run.app/game/ and check that "Server link: ok" appears.
+Open https://monopoly-gamble-162764310902.us-west1.run.app/game/ and check that "Server link: ok" appears.
 `--max-instances 1` is required because the game keeps state in one server's memory.
 
 ## How we work
