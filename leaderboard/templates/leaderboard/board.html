@@ -2,5 +2,28 @@
 {% block title %}Leaderboard{% endblock %}
 {% block content %}
 <h1>Leaderboard</h1>
-<p>Coming soon.</p>
+{% if results %}
+<table>
+  <thead>
+    <tr>
+      <th>Player</th>
+      <th>Score</th>
+      <th>Won</th>
+      <th>Finished</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for result in results %}
+    <tr>
+      <td>{{ result.player.username }}</td>
+      <td>{{ result.score }}</td>
+      <td>{{ result.won|yesno:"Yes,No" }}</td>
+      <td>{{ result.finished_at }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>No results yet.</p>
+{% endif %}
 {% endblock %}
