@@ -40,6 +40,7 @@ def board_tiles():
             "i": i,
             "x": round(c + RADIUS * math.cos(rad), 2),
             "y": round(c + RADIUS * math.sin(rad), 2),
+            "ly": round(c + RADIUS * math.sin(rad) + 11, 2),  # upgrade stars, under the label
             "deg": round(deg, 2),
             "type": kind,
             "tag": TILE_TYPES[kind],
@@ -56,21 +57,23 @@ START_TOKENS = 10
 START_MONEY = 0
 TOKEN_PRICE = 10  # $ per token, both ways (T→$ sells, $→T buys)
 TILE_PRICE = 50  # $ to buy the tile you stand on (any tile but Start)
-RENT = 10  # $ paid to the owner when the other player lands on an owned tile
+RENT = 10  # $ rent per tile level, paid when the other player lands on an owned tile
+UPGRADE_PRICE = 50  # $ per upgrade of a tile you own
+MAX_LEVEL = 3  # bought tile = level 1, so 2 upgrades max
 
 
-def get_players(session):
-    """Player state kept in the session: position, tokens, money for "you" and "bot"."""
+def get_state(session):
+    """Game state kept in the session.
+
+    players: position, tokens, money for "you" and "bot"
+    owners:  {"<tile index>": "you" | "bot"}
+    levels:  {"<tile index>": 1..MAX_LEVEL} for owned tiles
+    """
     players = session.get("players")
     if not players:
         start = {"pos": 0, "tokens": START_TOKENS, "money": START_MONEY}
         players = {"you": dict(start), "bot": dict(start)}
-    return players
-
-
-def get_owners(session):
-    """Owned tiles kept in the session: {"<tile index>": "you" | "bot"}."""
-    return session.get("owners", {})
+    return players, session.get("owners", {}), session.get("levels", {})
 
 
 def add_note(p, text):
@@ -81,30 +84,49 @@ def can_buy(p, owners):
     return tile_type(p["pos"]) != "start" and str(p["pos"]) not in owners and p["money"] >= TILE_PRICE
 
 
-def buy_tile(name, players, owners):
+def buy_tile(name, players, owners, levels):
     p = players[name]
     p["money"] -= TILE_PRICE
     owners[str(p["pos"])] = name
+    levels[str(p["pos"])] = 1
     add_note(p, "Bought tile")
 
 
-def pay_rent(name, players, owners):
-    """Landing on the other player's tile costs RENT (or all your money if you have less)."""
+def can_upgrade(name, p, owners, levels):
+    """You can upgrade the tile you stand on if it's yours, not maxed, and you have the money."""
+    tile = str(p["pos"])
+    return owners.get(tile) == name and levels.get(tile, 1) < MAX_LEVEL and p["money"] >= UPGRADE_PRICE
+
+
+def upgrade_tile(name, players, levels):
     p = players[name]
-    owner = owners.get(str(p["pos"]))
+    tile = str(p["pos"])
+    p["money"] -= UPGRADE_PRICE
+    levels[tile] = levels.get(tile, 1) + 1
+    add_note(p, f"Upgraded tile to level {levels[tile]}")
+
+
+def pay_rent(name, players, owners, levels):
+    """Landing on the other player's tile costs RENT x tile level (or all your money if less)."""
+    p = players[name]
+    tile = str(p["pos"])
+    owner = owners.get(tile)
     if owner and owner != name and p["money"] > 0:
-        amount = min(RENT, p["money"])
+        amount = min(RENT * levels.get(tile, 1), p["money"])
         p["money"] -= amount
         players[owner]["money"] += amount
         add_note(p, f"Paid ${amount} rent")
 
 
-def save(session, players, owners):
-    """Store state and send it to the page (with whether you can buy your tile)."""
-    players["you"]["can_buy"] = can_buy(players["you"], owners)
+def save(session, players, owners, levels):
+    """Store state and send it to the page (with what you can buy/upgrade right now)."""
+    you = players["you"]
+    you["can_buy"] = can_buy(you, owners)
+    you["can_upgrade"] = can_upgrade("you", you, owners, levels)
     session["players"] = players
     session["owners"] = owners
-    return JsonResponse({**players, "owners": owners})
+    session["levels"] = levels
+    return JsonResponse({**players, "owners": owners, "levels": levels})
 
 
 def offer(p):
@@ -150,38 +172,50 @@ def step(p):
 @require_POST
 def roll(request):
     """You move, pay rent if needed, and may get a choice (answered via /act/).
-    The bot does the same but decides on its own: full deal, and buys its tile if it can."""
-    players, owners = get_players(request.session), get_owners(request.session)
+    The bot does the same but decides on its own: full deal, buys or upgrades its tile if it can."""
+    players, owners, levels = get_state(request.session)
     you, bot = players["you"], players["bot"]
     if you.get("pending"):
         return JsonResponse({"error": "choose first"}, status=400)
     step(you)
-    pay_rent("you", players, owners)
+    pay_rent("you", players, owners, levels)
     you["pending"] = offer(you)
     step(bot)
-    pay_rent("bot", players, owners)
+    pay_rent("bot", players, owners, levels)
     o = offer(bot)
     if o:
         apply(bot, o["kind"], o["max"])
     if can_buy(bot, owners):
-        buy_tile("bot", players, owners)
-    return save(request.session, players, owners)
+        buy_tile("bot", players, owners, levels)
+    elif can_upgrade("bot", bot, owners, levels):
+        upgrade_tile("bot", players, levels)
+    return save(request.session, players, owners, levels)
 
 
 @require_POST
 def buy(request):
     """Buy the tile you are standing on (allowed until your next roll)."""
-    players, owners = get_players(request.session), get_owners(request.session)
+    players, owners, levels = get_state(request.session)
     if not can_buy(players["you"], owners):
         return JsonResponse({"error": "can't buy"}, status=400)
-    buy_tile("you", players, owners)
-    return save(request.session, players, owners)
+    buy_tile("you", players, owners, levels)
+    return save(request.session, players, owners, levels)
+
+
+@require_POST
+def upgrade(request):
+    """Upgrade your own tile you are standing on (allowed until your next roll)."""
+    players, owners, levels = get_state(request.session)
+    if not can_upgrade("you", players["you"], owners, levels):
+        return JsonResponse({"error": "can't upgrade"}, status=400)
+    upgrade_tile("you", players, levels)
+    return save(request.session, players, owners, levels)
 
 
 @require_POST
 def act(request):
     """Your answer to the pending choice: action=do (with amount) or action=skip."""
-    players, owners = get_players(request.session), get_owners(request.session)
+    players, owners, levels = get_state(request.session)
     you = players["you"]
     pending = you.get("pending")
     if not pending:
@@ -199,18 +233,21 @@ def act(request):
     else:
         add_note(you, "Skipped")
     you["pending"] = None
-    return save(request.session, players, owners)
+    return save(request.session, players, owners, levels)
 
 
 def play(request):
     tiles = board_tiles()
-    players, owners = get_players(request.session), get_owners(request.session)
-    players["you"]["can_buy"] = can_buy(players["you"], owners)
+    players, owners, levels = get_state(request.session)
+    you = players["you"]
+    you["can_buy"] = can_buy(you, owners)
+    you["can_upgrade"] = can_upgrade("you", you, owners, levels)
     return render(request, "game/play.html", {
         "tiles": tiles,
         "players": players,
-        "state": {**players, "owners": owners},
+        "state": {**players, "owners": owners, "levels": levels},
         "tile_price": TILE_PRICE,
+        "upgrade_price": UPGRADE_PRICE,
         "start": tiles[players["you"]["pos"]],
         "bot": tiles[players["bot"]["pos"]],
         "size": BOARD_SIZE,

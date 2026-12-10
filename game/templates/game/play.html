@@ -9,18 +9,21 @@
         transform="translate({{ t.x }} {{ t.y }}) rotate({{ t.deg }})"/>
   <text x="{{ t.x }}" y="{{ t.y }}" text-anchor="middle" dominant-baseline="central"
         font-size="{{ t.font }}">{{ t.tag }}</text>
+  <text id="lvl-{{ t.i }}" x="{{ t.x }}" y="{{ t.ly }}" text-anchor="middle" dominant-baseline="central"
+        font-size="8"></text>
   {% endfor %}
   <circle id="token" r="9" fill="red" cx="{{ start.tx }}" cy="{{ start.ty }}"/>
   <circle id="bot" r="9" fill="blue" cx="{{ bot.bx }}" cy="{{ bot.by }}"/>
 </svg>
 <p>{% csrf_token %}<button id="roll">Roll</button> <span id="die"></span></p>
-<p><button id="buy" hidden>Buy tile (${{ tile_price }})</button></p>
+<p><button id="buy" hidden>Buy tile (${{ tile_price }})</button>
+   <button id="upgrade" hidden>Upgrade tile (${{ upgrade_price }})</button></p>
 <p id="choice" hidden>
   <span id="ask"></span>
   <input id="amount" type="number" min="1" style="width: 4em">
   <button id="do"></button> <button id="skip">Skip</button>
 </p>
-<p>Red: you. Blue: bot. T: tokens. $: money. Tinted tile: owned.</p>
+<p>Red: you. Blue: bot. T: tokens. $: money. Tinted tile: owned. ★: upgrade (more rent).</p>
 <p>You: <span id="you-bal"></span><br>Bot: <span id="bot-bal"></span></p>
 {{ state|json_script:"state" }}
 <script>
@@ -38,11 +41,15 @@
 
   const OWNER_FILL = {you: "#fcc", bot: "#ccf"};
 
-  function show({you, bot, owners}) {
+  function show({you, bot, owners, levels}) {
     document.querySelectorAll("#board rect").forEach(r => {
-      r.setAttribute("fill", OWNER_FILL[owners[r.dataset.tile]] || "white");
+      const i = r.dataset.tile, level = levels[i] || 1;
+      r.setAttribute("fill", OWNER_FILL[owners[i]] || "white");
+      r.setAttribute("stroke-width", level);
+      $(`lvl-${i}`).textContent = "★".repeat(level - 1);
     });
     $("buy").hidden = !you.can_buy;
+    $("upgrade").hidden = !you.can_upgrade;
     place("token", you.pos, "tx", "ty");
     place("bot", bot.pos, "bx", "by");
     $("you-bal").textContent = bal(you);
@@ -67,6 +74,7 @@
   $("do").onclick = () => post("{% url 'game:act' %}", new URLSearchParams({action: "do", amount: $("amount").value}));
   $("skip").onclick = () => post("{% url 'game:act' %}", new URLSearchParams({action: "skip"}));
   $("buy").onclick = () => post("{% url 'game:buy' %}");
+  $("upgrade").onclick = () => post("{% url 'game:upgrade' %}");
   show(JSON.parse($("state").textContent));
 </script>
 <p>Server link: <span id="ws">checking...</span></p>
