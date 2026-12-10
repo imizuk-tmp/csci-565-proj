@@ -1,5 +1,12 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Game</h1>
-<p><a href="/game/">Play</a></p>
+<div class="hero">
+  <h1>Gamble Street</h1>
+  <p>Trade tokens, buy tiles, draw cards. Highest worth after 20 rounds wins.</p>
+  <div class="actions">
+    <a class="button" href="/game/">Play vs bot</a>
+    <a class="button gold" href="/game/online/">Play online</a>
+    <a class="button" href="/leaderboard/">Leaderboard</a>
+  </div>
+</div>
 {% endblock %}
