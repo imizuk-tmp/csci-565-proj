@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Game{% endblock %}</title>
+  <style>body { font-family: sans-serif; max-width: 40rem; margin: 1rem auto; padding: 0 1rem; }</style>
+</head>
+<body>
+  <nav>
+    <a href="/">Home</a> |
+    <a href="/game/">Play</a> |
+    <a href="/leaderboard/">Leaderboard</a>
+    {# accounts: login/logout links go here #}
+  </nav>
+  <hr>
+  {% block content %}{% endblock %}
+</body>
+</html>

@@ -8,6 +8,18 @@ Read this before changing anything. The plan, owners and the `GameResult` contra
 - Stack: Django + Django Channels (WebSockets), Docker, deployed on Google Cloud Run.
 - Game: TBD (update this line when chosen).
 
+## Keep it simple (required)
+- Bare-bones game mechanics: only what is needed to play, win and score.
+- Almost no styling: plain HTML, no CSS frameworks, no images unless needed to play.
+- Very brief wording on pages: short labels, no paragraphs.
+- Fewest files and dependencies that work. No extra features nobody asked for.
+
+## Layout
+- `config/`: settings, root `urls.py`, `asgi.py` (HTTP + WebSocket routing).
+- `templates/base.html`: shared page frame and nav. Each person may add their own nav link there.
+- `game/`: `GameResult` model, play page, `consumers.py` + `routing.py` (WebSockets, `/ws/...`).
+- `accounts/`, `leaderboard/`: already registered and routed (`/accounts/`, `/leaderboard/`); just fill them in.
+
 ## Who owns what
 Ask your human which person you are working for, then stay inside that person's area.
 
@@ -36,8 +48,8 @@ Ask your human which person you are working for, then stay inside that person's 
   `Dockerfile`). Keep personal notes, scratch scripts and AI chat logs out of the repo.
 
 ## Code rules
-- Each feature is its own Django app; register it in `INSTALLED_APPS` and include its `urls.py` from the
-  project `urls.py` (that one-line include is the only allowed edit outside your folder).
+- Each feature is its own Django app, already registered in `INSTALLED_APPS` and routed in `config/urls.py`.
+  Edits outside your folder: only your nav link in `templates/base.html`. Settings changes go through Ivan.
 - Use Django's built-in `User` and auth views; no custom user model.
 - Secrets and settings come from environment variables (`.env` locally, never committed).
 - Commit migrations together with the model change that needs them.
