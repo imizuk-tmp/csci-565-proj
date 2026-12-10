@@ -12,13 +12,20 @@ TILE_SIZE = 36
 TOKEN_RADIUS = 132  # token sits just inside its tile so the tag stays readable
 BOT_RADIUS = 110  # bot token one step further in, so both are visible on the same tile
 
-# Tag shown on each tile. Tile 0 is Start; the rest repeat this pattern around the board.
-START_TAG = "Start"
-TAG_PATTERN = ["+1", "+2", "-1", "+3", "-2"]
+# Tile types: key -> label shown on the tile. No effects yet.
+TILE_TYPES = {
+    "start": "Start",
+    "t2m": "T→$",  # tokens -> money
+    "m2t": "$→T",  # money -> tokens
+    "gamble": "Gamble",  # gamble -> tokens
+    "event": "Event",  # event card (no events yet)
+}
+# Tile 0 is Start; the rest repeat this pattern around the board.
+TYPE_PATTERN = ["t2m", "m2t", "gamble", "event"]
 
 
-def tile_tag(i):
-    return START_TAG if i == 0 else TAG_PATTERN[(i - 1) % len(TAG_PATTERN)]
+def tile_type(i):
+    return "start" if i == 0 else TYPE_PATTERN[(i - 1) % len(TYPE_PATTERN)]
 
 
 def board_tiles():
@@ -28,12 +35,15 @@ def board_tiles():
     for i in range(TILE_COUNT):
         deg = i * 360 / TILE_COUNT
         rad = math.radians(deg - 90)
+        kind = tile_type(i)
         tiles.append({
             "i": i,
             "x": round(c + RADIUS * math.cos(rad), 2),
             "y": round(c + RADIUS * math.sin(rad), 2),
             "deg": round(deg, 2),
-            "tag": tile_tag(i),
+            "type": kind,
+            "tag": TILE_TYPES[kind],
+            "font": 12 if len(TILE_TYPES[kind]) <= 3 else 8,
             "tx": round(c + TOKEN_RADIUS * math.cos(rad), 2),
             "ty": round(c + TOKEN_RADIUS * math.sin(rad), 2),
             "bx": round(c + BOT_RADIUS * math.cos(rad), 2),

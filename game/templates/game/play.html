@@ -4,17 +4,17 @@
 <h1>Play</h1>
 <svg id="board" viewBox="0 0 {{ size }} {{ size }}" width="100%" style="max-width: {{ size }}px">
   {% for t in tiles %}
-  <rect data-tile="{{ t.i }}" data-tx="{{ t.tx }}" data-ty="{{ t.ty }}" data-bx="{{ t.bx }}" data-by="{{ t.by }}" x="-{{ half }}" y="-{{ half }}" width="{{ tile }}" height="{{ tile }}"
+  <rect data-tile="{{ t.i }}" data-type="{{ t.type }}" data-tx="{{ t.tx }}" data-ty="{{ t.ty }}" data-bx="{{ t.bx }}" data-by="{{ t.by }}" x="-{{ half }}" y="-{{ half }}" width="{{ tile }}" height="{{ tile }}"
         fill="white" stroke="black"
         transform="translate({{ t.x }} {{ t.y }}) rotate({{ t.deg }})"/>
   <text x="{{ t.x }}" y="{{ t.y }}" text-anchor="middle" dominant-baseline="central"
-        font-size="{% if t.i == 0 %}9{% else %}12{% endif %}">{{ t.tag }}</text>
+        font-size="{{ t.font }}">{{ t.tag }}</text>
   {% endfor %}
   <circle id="token" r="9" fill="red" cx="{{ start.tx }}" cy="{{ start.ty }}"/>
   <circle id="bot" r="9" fill="blue" cx="{{ bot.bx }}" cy="{{ bot.by }}"/>
 </svg>
 <p>{% csrf_token %}<button id="roll">Roll</button> <span id="die"></span></p>
-<p>Red: you. Blue: bot.</p>
+<p>Red: you. Blue: bot. T: tokens. $: money.</p>
 <script>
   function place(id, pos, xKey, yKey) {
     const tile = document.querySelector(`[data-tile="${pos}"]`);
