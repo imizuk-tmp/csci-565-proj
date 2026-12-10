@@ -1,6 +1,9 @@
 import math
+import random
 
+from django.http import JsonResponse
 from django.shortcuts import render
+from django.views.decorators.http import require_POST
 
 TILE_COUNT = 24
 BOARD_SIZE = 400  # svg units
@@ -31,6 +34,12 @@ def board_tiles():
             "tag": tile_tag(i),
         })
     return tiles
+
+
+@require_POST
+def roll(request):
+    """Server rolls one die, so players can't pick their own number."""
+    return JsonResponse({"roll": random.randint(1, 6)})
 
 
 def play(request):

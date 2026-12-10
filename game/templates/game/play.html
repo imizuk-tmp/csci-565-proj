@@ -11,6 +11,14 @@
         font-size="{% if t.i == 0 %}9{% else %}12{% endif %}">{{ t.tag }}</text>
   {% endfor %}
 </svg>
+<p>{% csrf_token %}<button id="roll">Roll</button> <span id="die"></span></p>
+<script>
+  document.getElementById("roll").onclick = async () => {
+    const csrf = document.querySelector("[name=csrfmiddlewaretoken]").value;
+    const r = await fetch("{% url 'game:roll' %}", {method: "POST", headers: {"X-CSRFToken": csrf}});
+    document.getElementById("die").textContent = (await r.json()).roll;
+  };
+</script>
 <p>Server link: <span id="ws">checking...</span></p>
 <script>
   const proto = location.protocol === "https:" ? "wss" : "ws";
