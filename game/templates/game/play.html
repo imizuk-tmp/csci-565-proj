@@ -15,6 +15,8 @@
 </svg>
 <p>{% csrf_token %}<button id="roll">Roll</button> <span id="die"></span></p>
 <p>Red: you. Blue: bot. T: tokens. $: money.</p>
+<p>You: <span id="you-bal">{{ players.you.tokens }} T, ${{ players.you.money }}</span><br>
+   Bot: <span id="bot-bal">{{ players.bot.tokens }} T, ${{ players.bot.money }}</span></p>
 <script>
   function place(id, pos, xKey, yKey) {
     const tile = document.querySelector(`[data-tile="${pos}"]`);
@@ -22,13 +24,16 @@
     el.setAttribute("cx", tile.dataset[xKey]);
     el.setAttribute("cy", tile.dataset[yKey]);
   }
+  const bal = p => `${p.tokens} T, $${p.money}`;
   document.getElementById("roll").onclick = async () => {
     const csrf = document.querySelector("[name=csrfmiddlewaretoken]").value;
     const r = await fetch("{% url 'game:roll' %}", {method: "POST", headers: {"X-CSRFToken": csrf}});
-    const data = await r.json();
-    document.getElementById("die").textContent = `You ${data.roll}, bot ${data.bot_roll}`;
-    place("token", data.pos, "tx", "ty");
-    place("bot", data.bot_pos, "bx", "by");
+    const {you, bot} = await r.json();
+    document.getElementById("die").textContent = `You ${you.roll}, bot ${bot.roll}`;
+    place("token", you.pos, "tx", "ty");
+    place("bot", bot.pos, "bx", "by");
+    document.getElementById("you-bal").textContent = bal(you);
+    document.getElementById("bot-bal").textContent = bal(bot);
   };
 </script>
 <p>Server link: <span id="ws">checking...</span></p>

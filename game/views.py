@@ -52,28 +52,47 @@ def board_tiles():
     return tiles
 
 
-def move(session, key):
-    """Roll one die for `key` ("pos" = player, "bot" = bot) and move it clockwise."""
-    n = random.randint(1, 6)
-    pos = (session.get(key, 0) + n) % TILE_COUNT
-    session[key] = pos
-    return n, pos
+START_TOKENS = 10
+START_MONEY = 0
+TOKEN_PRICE = 10  # $ per token on a T→$ tile
+
+
+def get_players(session):
+    """Player state kept in the session: position, tokens, money for "you" and "bot"."""
+    players = session.get("players")
+    if not players:
+        start = {"pos": 0, "tokens": START_TOKENS, "money": START_MONEY}
+        players = {"you": dict(start), "bot": dict(start)}
+    return players
+
+
+def land(p):
+    """Apply the effect of the tile the player landed on. Only T→$ does something for now."""
+    if tile_type(p["pos"]) == "t2m":
+        p["money"] += p["tokens"] * TOKEN_PRICE
+        p["tokens"] = 0
 
 
 @require_POST
 def roll(request):
-    """Player rolls, then the bot takes its turn. Positions are kept in the session."""
-    n, pos = move(request.session, "pos")
-    bot_n, bot_pos = move(request.session, "bot")
-    return JsonResponse({"roll": n, "pos": pos, "bot_roll": bot_n, "bot_pos": bot_pos})
+    """Player rolls, then the bot takes its turn. Each moves clockwise, then its tile acts."""
+    players = get_players(request.session)
+    for p in players.values():
+        p["roll"] = random.randint(1, 6)
+        p["pos"] = (p["pos"] + p["roll"]) % TILE_COUNT
+        land(p)
+    request.session["players"] = players
+    return JsonResponse(players)
 
 
 def play(request):
     tiles = board_tiles()
+    players = get_players(request.session)
     return render(request, "game/play.html", {
         "tiles": tiles,
-        "start": tiles[request.session.get("pos", 0)],
-        "bot": tiles[request.session.get("bot", 0)],
+        "players": players,
+        "start": tiles[players["you"]["pos"]],
+        "bot": tiles[players["bot"]["pos"]],
         "size": BOARD_SIZE,
         "half": TILE_SIZE / 2,
         "tile": TILE_SIZE,
