@@ -31,7 +31,7 @@ class RoomConsumer(JsonWebsocketConsumer):
             if error:
                 self.send_json({"error": error})
                 return
-            online.save_results(room.state)
+            online.save_results(room)
             room.save()
         online.broadcast(self.code, room.state)
 

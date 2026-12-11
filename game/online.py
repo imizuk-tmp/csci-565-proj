@@ -13,7 +13,7 @@ from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from .models import GameResult, Room
+from .models import GameResult, Room, Seat
 from .views import (
     BOARD_SIZE, ROUNDS, START_MONEY, START_TOKENS, TILE_PRICE, TILE_SIZE, UPGRADE_PRICE,
     add_note, apply, board_tiles, buy_tile, can_buy, can_upgrade, draw_card, offer, pay_rent, step,
@@ -145,13 +145,15 @@ def handle(state, seat, msg):
     return None
 
 
-def save_results(state):
-    """When the game is over, save one GameResult per player (once)."""
+def save_results(room):
+    """When the game is over, save one GameResult per player (once), linked to the room."""
+    state = room.state
     if not is_over(state) or state["saved"]:
         return
     pub = public(state)
     for seat in SEATS:
-        GameResult.objects.create(player_id=state["ids"][seat], score=pub["worth"][seat], won=pub["winner"] == seat)
+        GameResult.objects.create(player_id=state["ids"][seat], score=pub["worth"][seat],
+                                  won=pub["winner"] == seat, room=room)
     state["saved"] = True
 
 
@@ -180,7 +182,8 @@ def create_room(request):
         code = "".join(random.choices(string.ascii_uppercase, k=4))
     state = new_state()
     take_seat(state, request.user)
-    Room.objects.create(code=code, state=state)
+    room = Room.objects.create(code=code, state=state)
+    Seat.objects.create(room=room, player=request.user, seat="p1")
     return redirect("game:room", code=code)
 
 
@@ -195,6 +198,7 @@ def room(request, code):
             return render(request, "game/lobby.html", {"error": f"Room {room.code} is full."})
         if joined:
             room.save()
+            Seat.objects.create(room=room, player=request.user, seat=seat)
     if joined:
         broadcast(room.code, room.state)
     return render(request, "game/room.html", {
