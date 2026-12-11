@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}About{% endblock %}
+{% block content %}
+<h1>About Gamble Street</h1>
+<p>A board game in the browser: trade tokens and money, buy and upgrade tiles, draw event cards.
+   Highest worth after 20 rounds wins.</p>
+
+<h2>How to play</h2>
+<ul>
+  <li>Roll the die and move around a ring of 24 tiles. You start with 10 tokens (T) and $0.</li>
+  <li><b>T→$</b> sell tokens for $10 each. <b>$→T</b> buy tokens. <b>Gamble</b> double or halve your tokens.
+      <b>Event</b> draw a random card.</li>
+  <li><b>Buy tile</b> ($50): the other player pays you rent when they land on it.
+      <b>Upgrade</b> ($50, up to 2 times) for more rent.</li>
+  <li>Worth = $ + tokens × $10 + what you paid for your tiles.</li>
+</ul>
+
+<h2>Ways to play</h2>
+<ul>
+  <li><a href="/game/">Play</a>: you against a bot. No account needed.</li>
+  <li><a href="/game/online/">Online</a>: log in, create a room and send its code to a friend.
+      You take turns and both screens update live.</li>
+  <li><a href="/leaderboard/">Leaderboard</a>: finished games of logged-in players.</li>
+</ul>
+
+<h2>Team</h2>
+<ul>
+  <li>Akash Singh Bhatia: accounts (Join, Login, Logout), leaderboard, About, design, Cloud Run deployment.</li>
+  <li>Ivan Miziuk: project setup, game rules, bot, online rooms.</li>
+</ul>
+
+<h2>Built with</h2>
+<p>Python, Django, Django Channels (WebSockets), SQLite, HTML, CSS, JavaScript, Docker,
+   Google Artifact Registry and Google Cloud Run. CSCI 565, CSU Chico, Fall 2026.</p>
+{% endblock %}
