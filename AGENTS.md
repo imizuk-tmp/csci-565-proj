@@ -12,7 +12,7 @@ Read this before changing anything. The plan, owners and the `GameResult` contra
 ## Keep it simple (required)
 - Bare-bones game mechanics: only what is needed to play, win and score.
 - Styling: one CSS file (`static/css/style.css`, linked in `templates/base.html`), owned by Akash.
-  No CSS frameworks. Never rename or remove element `id`s: the game JavaScript uses them.
+  Bootstrap 5 (CDN link in `base.html`) + that one file. Never rename or remove element `id`s: the game JavaScript uses them.
 - Very brief wording on pages: short labels, no paragraphs.
 - Fewest files and dependencies that work. No extra features nobody asked for.
 

@@ -1,27 +1,47 @@
 {% extends "base.html" %}
 {% block title %}Room {{ code }}{% endblock %}
 {% block content %}
-<h1>Room {{ code }}</h1>
-<svg id="board" viewBox="0 0 {{ size }} {{ size }}" width="100%" style="max-width: {{ size }}px">
-  {% include "game/_tiles.html" %}
-  <circle id="t-p1" r="9" fill="red"/>
-  <circle id="t-p2" r="9" fill="blue"/>
-</svg>
-<p>Round <span id="round"></span>. <b id="status"></b> <span id="error"></span></p>
-<p><b id="result"></b></p>
-<p><button id="roll">Roll</button> <button id="end">End turn</button></p>
-<p id="log"></p>
-<p><b id="card"></b></p>
-<p><button id="buy" hidden>Buy tile (${{ tile_price }})</button>
-   <button id="upgrade" hidden>Upgrade tile (${{ upgrade_price }})</button></p>
-<p id="choice" hidden>
-  <span id="ask"></span>
-  <input id="amount" type="number" min="1" style="width: 4em">
-  <button id="do"></button> <button id="skip">Skip</button>
-</p>
-<p class="legend">T: tokens. $: money. Tinted tile: owned. ★: upgrade (more rent). Event: draw a card.<br>
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+  <h1 class="text-street mb-0">Room {{ code }}</h1>
+  <span class="badge text-bg-success fs-6">Round <span id="round"></span></span>
+</div>
+<div class="row g-4">
+  <div class="col-lg-7">
+    <svg id="board" viewBox="0 0 {{ size }} {{ size }}" width="100%" style="max-width: {{ size }}px">
+      {% include "game/_tiles.html" %}
+      <circle id="t-p1" r="9" fill="red"/>
+      <circle id="t-p2" r="9" fill="blue"/>
+    </svg>
+  </div>
+  <div class="col-lg-5">
+    <div class="mb-2"><b id="status" class="text-street"></b> <span id="error" class="text-danger fw-semibold"></span></div>
+    <div id="result" class="alert alert-warning fw-bold"></div>
+    <div class="card shadow-sm mb-3"><div class="card-body">
+      <div class="d-flex flex-wrap gap-2 mb-2">
+        <button id="roll" class="btn btn-success">Roll</button>
+        <button id="end" class="btn btn-outline-success">End turn</button>
+        <button id="buy" class="btn btn-warning" hidden>Buy tile (${{ tile_price }})</button>
+        <button id="upgrade" class="btn btn-warning" hidden>Upgrade tile (${{ upgrade_price }})</button>
+      </div>
+      <div id="log" class="text-secondary small"></div>
+    </div></div>
+    <div id="card" class="alert alert-info py-2"></div>
+    <div id="choice" class="alert alert-warning" hidden>
+      <div id="ask" class="fw-semibold mb-2"></div>
+      <div class="input-group">
+        <input id="amount" type="number" min="1" class="form-control">
+        <button id="do" class="btn btn-primary"></button>
+        <button id="skip" class="btn btn-outline-secondary">Skip</button>
+      </div>
+    </div>
+    <ul class="list-group shadow-sm mb-3">
+      <li class="list-group-item"><span class="dot dot-red"></span> <span id="bal-p1"></span></li>
+      <li class="list-group-item"><span class="dot dot-blue"></span> <span id="bal-p2"></span></li>
+    </ul>
+    <p class="legend">T: tokens. $: money. Tinted tile: owned. ★: upgrade (more rent). Event: draw a card.<br>
    Worth = $ + T × $10 + tiles. Highest worth after the last round wins.</p>
-<p><span id="bal-p1"></span><br><span id="bal-p2"></span></p>
+  </div>
+</div>
 {{ state|json_script:"state" }}
 <script>
   const $ = id => document.getElementById(id);
