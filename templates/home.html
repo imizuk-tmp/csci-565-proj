@@ -1,12 +1,36 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="hero">
-  <h1>Gamble Street</h1>
-  <p>Trade tokens, buy tiles, draw cards. Highest worth after 20 rounds wins.</p>
-  <div class="actions">
-    <a class="button" href="/game/">Play vs bot</a>
-    <a class="button gold" href="/game/online/">Play online</a>
-    <a class="button" href="/leaderboard/">Leaderboard</a>
+<div class="text-center py-4">
+  <h1 class="display-5 fw-bold text-street">Gamble Street</h1>
+  <p class="lead text-secondary">Trade tokens, buy tiles, draw cards. Highest worth after 20 rounds wins.</p>
+</div>
+<div class="row g-4">
+  <div class="col-md-4">
+    <div class="card h-100 shadow-sm">
+      <div class="card-body">
+        <h2 class="h5 card-title">Play vs bot</h2>
+        <p class="card-text text-secondary">Practice against the bot. No account needed.</p>
+        <a class="btn btn-success" href="/game/">Play</a>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100 shadow-sm">
+      <div class="card-body">
+        <h2 class="h5 card-title">Play online</h2>
+        <p class="card-text text-secondary">Create a room, send the code to a friend, take turns live.</p>
+        <a class="btn btn-warning" href="/game/online/">Online</a>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100 shadow-sm">
+      <div class="card-body">
+        <h2 class="h5 card-title">Leaderboard</h2>
+        <p class="card-text text-secondary">Log in and your finished games are ranked here.</p>
+        <a class="btn btn-outline-success" href="/leaderboard/">Leaderboard</a>
+      </div>
+    </div>
   </div>
 </div>
 {% endblock %}

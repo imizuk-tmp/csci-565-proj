@@ -1,13 +1,28 @@
 {% extends "base.html" %}
 {% block title %}Online{% endblock %}
 {% block content %}
-<h1>Online</h1>
-{% if error %}<p><b>{{ error }}</b></p>{% endif %}
-<form method="post" action="{% url 'game:create_room' %}">{% csrf_token %}
-  <button>Create room</button>
-</form>
-<form method="get" action="{% url 'game:lobby' %}">
-  <p>Join room: <input name="code" size="6" required> <button>Join</button></p>
-</form>
-<p>2 players. Create a room and send the other player its code or link.</p>
+<h1 class="text-street">Online</h1>
+<p class="text-secondary">2 players. Create a room and send the other player its code or link.</p>
+{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+<div class="row g-4">
+  <div class="col-md-6">
+    <div class="card h-100 shadow-sm"><div class="card-body">
+      <h2 class="h5">New room</h2>
+      <form method="post" action="{% url 'game:create_room' %}">{% csrf_token %}
+        <button class="btn btn-success">Create room</button>
+      </form>
+    </div></div>
+  </div>
+  <div class="col-md-6">
+    <div class="card h-100 shadow-sm"><div class="card-body">
+      <h2 class="h5">Join a room</h2>
+      <form method="get" action="{% url 'game:lobby' %}">
+        <div class="input-group">
+          <input name="code" class="form-control text-uppercase" placeholder="Room code" required>
+          <button class="btn btn-warning">Join</button>
+        </div>
+      </form>
+    </div></div>
+  </div>
+</div>
 {% endblock %}

@@ -1,93 +1,25 @@
-/* Gamble Street styles. Keep element ids as they are: the game JavaScript uses them. */
+/* Gamble Street: theme on top of Bootstrap. Keep element ids as they are: the game JavaScript uses them. */
 
 :root {
-  --green: #1f6f4a;
-  --green-dark: #14492f;
+  --street: #14492f;
   --felt: #2e7d57;
   --gold: #e3b23c;
-  --gold-dark: #b88a1e;
-  --bg: #f5f2ea;
-  --card: #ffffff;
-  --line: #e3ded2;
-  --ink: #1f2328;
-  --muted: #6b6f76;
-  --radius: 0.6rem;
 }
 
-* { box-sizing: border-box; }
 [hidden] { display: none !important; }
+body { background: #f5f2ea; }
 
-body {
-  margin: 0;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  background: var(--bg);
-  color: var(--ink);
-  line-height: 1.5;
-}
+.bg-street { background: var(--street); }
+.text-street { color: var(--street); }
+.text-gold, .text-gold:hover { color: var(--gold); }
 
-/* Top bar */
-nav {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem 1.1rem;
-  padding: 0.7rem 1.25rem;
-  background: var(--green-dark);
-  box-shadow: 0 2px 6px rgb(0 0 0 / 0.15);
-}
-nav a { color: #e8f3ec; text-decoration: none; font-weight: 600; }
-nav a:hover { color: var(--gold); }
-nav .brand { color: var(--gold); font-size: 1.15rem; margin-right: auto; letter-spacing: 0.02em; }
-nav form { display: inline; margin: 0; }
-nav button {
-  background: none;
-  border: 1px solid #5c8f76;
-  color: #e8f3ec;
-  padding: 0.2rem 0.7rem;
-}
-nav button:hover:not(:disabled) { background: var(--green); }
-
-main {
-  max-width: 46rem;
-  margin: 1.5rem auto 3rem;
-  padding: 0 1rem;
-}
-
-h1 { margin: 0 0 1rem; color: var(--green-dark); }
-a { color: var(--green); }
-
-/* Buttons and inputs */
-button {
-  font: inherit;
-  font-weight: 600;
-  padding: 0.45rem 1rem;
-  border: 1px solid var(--green-dark);
-  border-radius: 0.5rem;
-  background: var(--green);
-  color: #fff;
-  cursor: pointer;
-  transition: background 0.15s;
-}
-button:hover:not(:disabled) { background: var(--green-dark); }
-button:disabled { background: #d3d7d2; border-color: #c4c9c3; color: #80867f; cursor: not-allowed; }
-#buy, #upgrade { background: var(--gold); border-color: var(--gold-dark); color: #3a2a00; }
-#buy:hover, #upgrade:hover { background: #d29f25; }
-#skip { background: #fff; color: var(--ink); border-color: #c9c3b4; }
-#skip:hover { background: #f0ece2; }
-
-input {
-  font: inherit;
-  padding: 0.4rem 0.6rem;
-  border: 1px solid #c9c3b4;
-  border-radius: 0.4rem;
-  background: #fff;
-}
-input:focus { outline: 2px solid var(--gold); border-color: var(--gold-dark); }
+/* Empty message boxes (no result / no card yet) take no space */
+.alert:empty { display: none; }
 
 /* Board */
 #board {
   display: block;
-  margin: 0 auto 1.25rem;
+  margin: 0 auto;
   border-radius: 50%;
   background: radial-gradient(circle closest-side, var(--felt) 0 68.5%, var(--gold) 69% 70.5%, #fbf8f1 71%);
   box-shadow: 0 6px 18px rgb(0 0 0 / 0.12);
@@ -101,90 +33,10 @@ input:focus { outline: 2px solid var(--gold); border-color: var(--gold-dark); }
   filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.5));
 }
 
-/* Game info lines */
-#die, #log { color: var(--muted); }
-#status { color: var(--green-dark); }
-#error { color: #b42318; font-weight: 600; }
-#round { font-weight: 700; }
+/* Player color dots next to balances */
+.dot { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 50%; vertical-align: -0.05rem; }
+.dot-red { background: red; }
+.dot-blue { background: blue; }
 
-#result:not(:empty) {
-  display: block;
-  padding: 0.7rem 1rem;
-  background: #fff6d8;
-  border: 1px solid #f0d98a;
-  border-radius: var(--radius);
-  font-size: 1.1rem;
-}
-#card:not(:empty) {
-  display: inline-block;
-  padding: 0.4rem 0.8rem;
-  background: #eef5ff;
-  border: 1px solid #bcd3f0;
-  border-left: 4px solid #3b74c4;
-  border-radius: var(--radius);
-}
-#choice {
-  padding: 0.6rem 0.8rem;
-  background: #fff8e1;
-  border: 1px solid #f0d98a;
-  border-radius: var(--radius);
-}
-#choice #ask { font-weight: 600; margin-right: 0.4rem; }
-
-p:has(#you-bal), p:has(#bal-p1) {
-  padding: 0.7rem 1rem;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  font-variant-numeric: tabular-nums;
-}
-.legend { font-size: 0.85rem; color: var(--muted); }
-
-/* Cards used on the home, lobby, login and sign up pages */
-.panel, main > form {
-  padding: 1rem 1.25rem;
-  margin-bottom: 1rem;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-}
-
-/* Login / sign up forms (Django form.as_p) */
-main > form p { margin: 0 0 0.9rem; }
-main > form label { display: block; font-weight: 600; margin-bottom: 0.2rem; }
-main > form input[type="text"], main > form input[type="password"] { width: 100%; max-width: 22rem; }
-.helptext, .helptext ul { display: block; font-size: 0.8rem; color: var(--muted); margin: 0.25rem 0 0; }
-.errorlist { color: #b42318; margin: 0.3rem 0; padding-left: 1.1rem; font-size: 0.9rem; }
-
-/* Leaderboard */
-table {
-  width: 100%;
-  border-collapse: collapse;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  overflow: hidden;
-  font-variant-numeric: tabular-nums;
-}
-th, td { padding: 0.55rem 0.75rem; text-align: left; border-bottom: 1px solid var(--line); }
-th { background: var(--green); color: #fff; font-size: 0.9rem; }
-tbody tr:nth-child(even) { background: #faf8f3; }
-tbody tr:first-child { background: #fff6d8; font-weight: 700; }
-
-/* Home */
-.hero { text-align: center; padding: 1.5rem 1rem; }
-.hero h1 { font-size: 2.4rem; margin-bottom: 0.25rem; }
-.hero p { color: var(--muted); margin-top: 0; }
-.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; margin-top: 1.25rem; }
-.button {
-  display: inline-block;
-  padding: 0.6rem 1.2rem;
-  border-radius: 0.5rem;
-  background: var(--green);
-  color: #fff;
-  font-weight: 600;
-  text-decoration: none;
-}
-.button:hover { background: var(--green-dark); }
-.button.gold { background: var(--gold); color: #3a2a00; }
-.button.gold:hover { background: #d29f25; }
+.legend { font-size: 0.85rem; color: #6b6f76; }
+#you-bal, #bot-bal, #bal-p1, #bal-p2 { font-variant-numeric: tabular-nums; }
