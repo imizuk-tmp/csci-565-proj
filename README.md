@@ -42,6 +42,9 @@ the leaderboard only reads these rows (it can be built against fake rows before 
 | `score` | integer | final score |
 | `won` | boolean | won the match |
 | `finished_at` | datetime | when the match ended |
+| `room` | FK to `Room`, empty | online room of the match (empty vs the bot) |
+
+Other models in `game/`: `Room` (online game, state as JSON) and `Seat` (FK to `Room` and `User`: who sits in p1/p2).
 
 Change this table first (in its own pull request) if a field has to change.
 
