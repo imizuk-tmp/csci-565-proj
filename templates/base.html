@@ -12,6 +12,7 @@
     <a href="/game/">Play</a>
     <a href="/game/online/">Online</a>
     <a href="/leaderboard/">Leaderboard</a>
+    <a href="/about/">About</a>
     {% if user.is_authenticated %}
       <form method="post" action="/accounts/logout/">
         {% csrf_token %}
